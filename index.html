@@ -86,6 +86,11 @@ textarea{width:100%;min-height:130px;font:16px/1.5 inherit;font-family:inherit;p
 .plot.empty svg{opacity:.4}
 .plot b{display:block;font-size:14px}
 .plot span{font-size:13px;color:var(--soft)}
+.story p{margin:0}.story h4{margin:6px 0 0;font-size:17px}
+.story blockquote{font-size:17px;border-left:3px solid var(--bloom);padding-left:12px}
+.story ul{margin:0;padding-left:20px}.story li{margin:6px 0}
+.remember{background:var(--bg);border-left:4px solid var(--bloom);border-radius:10px;padding:10px 12px;font-size:15px}
+.remember b{color:var(--bloom)}
 .weekdetail{margin-top:14px;background:var(--bg);border-radius:16px;padding:16px;display:grid;gap:12px}
 .weekdetail h3{margin:0;font-family:Fraunces,Georgia,serif;font-size:20px}
 .entry{border-top:1px solid var(--line);padding-top:10px}
@@ -156,6 +161,7 @@ textarea{width:100%;min-height:130px;font:16px/1.5 inherit;font-family:inherit;p
 
     <section class="card" id="reflCard">
       <div class="tag">Reflection</div>
+      <div class="remember" id="remember" hidden></div>
       <label class="q" for="refl" id="reflQ"></label>
       <textarea id="refl" placeholder="Write a few honest lines…"></textarea>
       <div class="row">
@@ -173,6 +179,8 @@ textarea{width:100%;min-height:130px;font:16px/1.5 inherit;font-family:inherit;p
     <div class="gstats" id="gStats"></div>
     <div class="plots" id="plots"></div>
     <div class="weekdetail" id="weekDetail" hidden></div>
+    <div class="row" style="justify-content:center;margin-top:16px"><button class="btn main" id="storyBtn">Read this month's story</button></div>
+    <article class="weekdetail story" id="story" hidden></article>
   </section>
 
   <section class="card remind" id="remindCard">
@@ -235,6 +243,18 @@ const VERSES = [
  ["Romans 8:28","ROM.8.28","And we know that all things work together for good to them that love God, to them who are the called according to his purpose.","What hard thing might God be working for good?"],
  ["Hebrews 11:1","HEB.11.1","Now faith is the substance of things hoped for, the evidence of things not seen.","What are you hoping for that you can't see yet?"]
 ];
+// Theme of each verse above, in the same order. Used to link lessons across the month.
+const VERSE_THEME = ["Rest","Trust","Perseverance","Trust","Growth","Trust","Guidance","Growth","Perseverance","Growth","Guidance","Growth","Gratitude","Renewal","Growth","Rest","Courage","Renewal","Gratitude","Gratitude","Growth","Perseverance","Guidance","Gratitude","Rest","Renewal","Rest","Renewal","Courage","Trust","Trust"];
+const THEMES = {
+  Trust: "Again and again you were invited to lean on God rather than on your own understanding.",
+  Rest: "God kept calling you to stillness, to lay down what is heavy and be restored.",
+  Growth: "It was a month about roots and fruit: small, steady growth that isn't always visible.",
+  Courage: "You were reminded that you never walk into anything alone.",
+  Renewal: "God was making things new, in your mind and in your heart.",
+  Perseverance: "The word for you was: keep going. The harvest comes in its season.",
+  Guidance: "You were asking for light on the path and wisdom for the next step.",
+  Gratitude: "Thankfulness kept rising to the surface, with mercies new every morning."
+};
 const PRAYERS = [
  ["Morning","Thank God for one thing and give Him your day."],
  ["Midday","Pause. Ask for help with what's in front of you."],
@@ -251,6 +271,13 @@ const STAGES = [
  ["Blossoming tree","A full tree in blossom. What a faithful week."]
 ];
 const DAYNAMES = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const esc = t => String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const parseKey = k => { const [y,m,d] = k.split("-").map(Number); return new Date(y, m-1, d); };
+const verseFor = k => dayNumber(parseKey(k)) % VERSES.length;
+const longDate = k => { const d = parseKey(k); return DAYNAMES[(d.getDay()+6)%7] + " " + d.getDate() + " " + MONTHS[d.getMonth()].slice(0,3); };
+const excerpt = (t, n=220) => { t = t.trim(); return t.length > n ? t.slice(0, n).replace(/\s+\S*$/,"") + "…" : t; };
+let storyOpen = false;
 
 // ---------- Dates (local time) ----------
 const ymd = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -353,6 +380,7 @@ function render(){
 
   // Reflection
   $("reflQ").textContent = verse[3];
+  renderRemember(now, verse);
   $("reflCard").classList.toggle("done", !!t.r.trim());
   $("reflSaved").textContent = t.r.trim() ? "Saved for today" : "";
 }
@@ -405,8 +433,6 @@ fillReflection();
 
 // ---------- Monthly garden ----------
 // Each Mon-Sun week belongs to the month that holds its Thursday, so no week is counted twice.
-const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
-const esc = t => String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let gMonth = (() => { const n = new Date(); const th = new Date(n.getFullYear(), n.getMonth(), n.getDate() - ((n.getDay()+6)%7) + 3); return { y: th.getFullYear(), m: th.getMonth() }; })();
 let gSel = null;
 const firstMonth = () => {
@@ -449,6 +475,7 @@ function renderGarden(){
       <b>${shortDate(w[0])} to ${shortDate(w[6])}</b><span>${label}${n ? " · " + n + "/7" : ""}</span></button>`;
   }).join("");
   renderWeekDetail();
+  if(typeof renderStory === "function" && $("storyBtn")) renderStory();
 }
 function renderWeekDetail(){
   const box = $("weekDetail");
@@ -476,6 +503,93 @@ const shiftMonth = k => { let { y, m } = gMonth; m += k; if(m < 0){ m = 11; y--;
 $("gPrev").addEventListener("click", () => shiftMonth(-1));
 $("gNext").addEventListener("click", () => shiftMonth(1));
 renderGarden();
+renderRemember(new Date(), VERSES[dayNumber(new Date()) % VERSES.length]);
+
+// ---------- Monthly story (recap) ----------
+
+// Today's reflection card: show an earlier lesson from the last month that shares today's theme.
+function renderRemember(now, verse){
+  const box = $("remember"); if(!box) return;
+  const theme = VERSE_THEME[dayNumber(now) % VERSES.length], today = ymd(now);
+  const since = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 31));
+  const past = Object.keys(days).filter(k => k < today && k >= since && (days[k].r||"").trim() && VERSE_THEME[verseFor(k)] === theme).sort();
+  if(!past.length){ box.hidden = true; return; }
+  const k = past[past.length-1], v = VERSES[verseFor(k)];
+  box.innerHTML = `<b>Remember ${esc(longDate(k))}.</b> Today's verse ties back to ${esc(v[0])}, also about ${theme.toLowerCase()}. You wrote: “${esc(excerpt(days[k].r, 160))}”`;
+  box.hidden = false;
+}
+
+function monthEntries(y, m){
+  const pre = y + "-" + String(m+1).padStart(2,"0") + "-";
+  return Object.keys(days).filter(k => k.startsWith(pre) && engaged(days[k])).sort();
+}
+function buildStory(y, m){
+  const ks = monthEntries(y, m), name = MONTHS[m];
+  if(!ks.length) return `<h3>${name}'s story</h3><p>There are no check-ins in ${name} yet. Your story starts with your first one.</p>`;
+  const all = ks.map(k => days[k]);
+  const nP = all.reduce((a,x) => a + (x.p||[]).filter(Boolean).length, 0), refl = ks.filter(k => (days[k].r||"").trim());
+  let run = 0, best = 0, prev = null;
+  ks.forEach(k => { const d = parseKey(k); run = prev && (d - prev) / 864e5 < 1.5 ? run + 1 : 1; best = Math.max(best, run); prev = d; });
+  const trees = monthWeeks(y, m).filter(w => w.filter(k => engaged(days[k])).length === 7).length;
+  const isNow = (() => { const n = new Date(); return n.getFullYear() === y && n.getMonth() === m; })();
+
+  let h = `<h3>${name}'s story${isNow ? " so far" : ""}</h3>`;
+  h += `<p>In ${name} you came back on <b>${ks.length} ${ks.length === 1 ? "day" : "days"}</b>, prayed <b>${nP} ${nP === 1 ? "time" : "times"}</b> and wrote <b>${refl.length} ${refl.length === 1 ? "reflection" : "reflections"}</b>.`
+     + (best > 1 ? ` Your longest run was ${best} days in a row.` : "")
+     + (trees ? ` You grew ${trees} full ${trees === 1 ? "tree" : "trees"}.` : "") + `</p>`;
+
+  // Group the month's days by the theme of that day's verse, biggest theme first.
+  const byTheme = {};
+  ks.forEach(k => (byTheme[VERSE_THEME[verseFor(k)]] ||= []).push(k));
+  const order = Object.keys(byTheme).sort((a,b) => byTheme[b].length - byTheme[a].length || byTheme[a][0].localeCompare(byTheme[b][0]));
+  const withRefl = order.filter(t => byTheme[t].some(k => (days[k].r||"").trim()));
+  const main = (withRefl.length ? withRefl : order).slice(0, 3);
+
+  main.forEach((t, i) => {
+    const list = byTheme[t];
+    h += `<h4>${i === 0 ? "The thread running through your month: " : "Alongside it: "}${t}</h4><p>${THEMES[t]}</p><ul>`;
+    list.forEach(k => {
+      const v = VERSES[verseFor(k)], r = (days[k].r||"").trim();
+      h += `<li><b>${esc(longDate(k))}</b>, ${esc(v[0])}${r ? `: “${esc(excerpt(r))}”` : ""}</li>`;
+    });
+    h += `</ul>`;
+  });
+  const shown = new Set(main.flatMap(t => byTheme[t]));
+  const others = refl.filter(k => !shown.has(k));
+  if(others.length){
+    h += `<h4>Other moments</h4><ul>` + others.map(k => `<li><b>${esc(longDate(k))}</b>, ${esc(VERSES[verseFor(k)][0])}: “${esc(excerpt(days[k].r))}”</li>`).join("") + `</ul>`;
+  }
+  // A verse to carry forward, from the main theme, preferring one not read this month.
+  const top = main[0], seen = new Set(ks.map(verseFor));
+  const cands = VERSE_THEME.map((t,i) => t === top ? i : -1).filter(i => i >= 0);
+  const pick = cands.find(i => !seen.has(i)) ?? cands[0];
+  const nextName = MONTHS[(m+1) % 12];
+  h += `<h4>${isNow ? "Carry this with you" : "Carry this into " + nextName}</h4><blockquote>${esc(VERSES[pick][2])}</blockquote><p class="vref">${esc(VERSES[pick][0])} (KJV)</p>`;
+  if(refl.length){
+    h += `<h4>Go deeper with Claude</h4><p>Copy your month's reflections and paste them into Claude for a fuller reflection on how they connect.</p>
+      <div class="row"><button class="btn" id="copyStory">Copy my reflections</button><a href="https://claude.ai/new" target="_blank" rel="noopener">Open Claude</a><span class="saved" id="copyStoryMsg"></span></div>`;
+  }
+  return h;
+}
+function storyPrompt(y, m){
+  const ks = monthEntries(y, m).filter(k => (days[k].r||"").trim());
+  return `Here are my daily devotional reflections from ${MONTHS[m]} ${y}. Please read them as one story: what themes and lessons tie them together, how I seem to be growing, and one encouragement and one Bible verse to carry into next month.\n\n`
+    + ks.map(k => { const v = VERSES[verseFor(k)]; return `${longDate(k)} (${v[0]}: ${v[3]})\nMy reflection: ${days[k].r.trim()}`; }).join("\n\n");
+}
+function renderStory(){
+  const { y, m } = gMonth;
+  $("storyBtn").textContent = storyOpen ? "Hide the story" : `Read ${MONTHS[m]}'s story`;
+  $("story").hidden = !storyOpen;
+  if(storyOpen) $("story").innerHTML = buildStory(y, m);
+}
+$("storyBtn").addEventListener("click", () => { storyOpen = !storyOpen; renderStory(); if(storyOpen) $("story").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }); });
+$("story").addEventListener("click", async e => {
+  if(e.target.id !== "copyStory") return;
+  const text = storyPrompt(gMonth.y, gMonth.m);
+  try { await navigator.clipboard.writeText(text); $("copyStoryMsg").textContent = "Copied. Paste it into Claude."; }
+  catch(err) { $("copyStoryMsg").textContent = "Couldn't copy on this device."; }
+});
+renderStory();
 
 // ---------- Installable app: offline support ----------
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
