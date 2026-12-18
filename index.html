@@ -15,10 +15,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito+Sans:opsz,wght@6..12,400;6..12,700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#ffffff,#0d1411);--ink:light-dark(#1c2a21,#eef3ee);--soft:light-dark(#5a6a60,#a9b8ad);
---sky1:light-dark(#ffe2bd,#13233a);--sky2:light-dark(#fff6ea,#0d1411);
---card:light-dark(#f3f6f1,#16201b);--line:light-dark(#dfe6dc,#2a3730);
---leaf:#3d8b4f;--leaf2:#5fb06c;--soil:#6e4428;--soil2:#8d5a36;--bloom:#e0577f;--sun:#f3b23c;--water:#4aa3df}
+--bg:light-dark(#fffaf1,#0d1411);--ink:light-dark(#3b2414,#eef3ee);--soft:light-dark(#86614a,#a9b8ad);
+--sky1:light-dark(#ffc977,#13233a);--sky2:light-dark(#fff1d6,#0d1411);
+--card:light-dark(#fff2df,#16201b);--line:light-dark(#f4d6b0,#2a3730);
+--sunc:light-dark(#ff9a1f,#f6c453);--leaf:#3d8b4f;--leaf2:#5fb06c;--soil:#6e4428;--soil2:#8d5a36;--bloom:#e0577f;--sun:#f3b23c;--water:#4aa3df}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -143,7 +143,7 @@ select{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border-radiu
     </div>
     <div class="stage">
       <svg id="plant" viewBox="0 0 320 300" role="img" aria-label="Your plant this week">
-        <g id="sun"><circle cx="60" cy="60" r="46" fill="url(#gSun)"/><circle cx="60" cy="60" r="24" fill="#f6c453"/></g>
+        <g id="sun"><circle cx="60" cy="60" r="46" fill="url(#gSun)"/><circle cx="60" cy="60" r="24" style="fill:var(--sunc)"/></g>
         <g id="plantArt"></g>
         <g id="cloud" fill="#cfd8e3">
           <circle cx="125" cy="52" r="24"/><circle cx="160" cy="40" r="32"/><circle cx="198" cy="50" r="26"/><circle cx="228" cy="58" r="18"/>
@@ -238,6 +238,8 @@ select{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border-radiu
       <select id="setVer"><option value="KJV">King James Version (KJV)</option><option value="BSB">Berean Standard Bible (BSB)</option><option value="ASV">American Standard Version (ASV)</option></select></div>
     <div class="set"><label for="setYv">Open YouVersion in</label>
       <select id="setYv"><option value="same">Same as above</option><option value="NIV">New International Version (NIV)</option><option value="ESV">English Standard Version (ESV)</option><option value="NLT">New Living Translation (NLT)</option><option value="NKJV">New King James Version (NKJV)</option><option value="AMP">Amplified Bible (AMP)</option></select></div>
+    <div class="set"><label for="setTheme">Theme</label>
+      <select id="setTheme"><option value="auto">Match my phone</option><option value="light">Light, warm and bright</option><option value="dark">Dark</option></select></div>
     <div class="set"><label for="setSound">Sounds for rain and growth</label>
       <button class="btn" id="setSound" aria-pressed="true">On</button></div>
   </section>
@@ -320,9 +322,17 @@ const STAGES = [
 const DAYNAMES = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 // ---------- Settings ----------
 const SKEY = "selahseed.settings.v1";
-let settings = { ver:"KJV", yv:"same", sound:true };
+let settings = { ver:"KJV", yv:"same", sound:true, theme:"auto" };
 try { settings = { ...settings, ...(JSON.parse(localStorage.getItem(SKEY) || "{}") || {}) }; } catch(e) {}
 if(!VERSIONS[settings.ver]) settings.ver = "KJV";
+function applyTheme(){
+  const r = document.documentElement;
+  if(settings.theme === "light" || settings.theme === "dark") r.dataset.theme = settings.theme; else delete r.dataset.theme;
+  const dark = settings.theme === "dark" || (settings.theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+  const m = document.querySelector('meta[name="theme-color"]'); if(m) m.content = dark ? "#13233a" : "#ffc977";
+}
+applyTheme();
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyTheme);
 const saveSettings = () => { try { localStorage.setItem(SKEY, JSON.stringify(settings)); } catch(e) {} };
 const verseText = i => settings.ver === "KJV" ? VERSES[i][2] : TEXTS[settings.ver][i];
 const yvUrl = i => { const v = settings.yv === "same" || !YV_IDS[settings.yv] ? settings.ver : settings.yv; return `https://www.bible.com/bible/${YV_IDS[v]}/${VERSES[i][1]}.${v}`; };
@@ -334,19 +344,22 @@ function audio(){
   try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if(actx.state === "suspended") actx.resume(); return actx; } catch(e) { return null; }
 }
 function playRain(){
+  // Soft, low rain: smoothed noise through gentle filters, slow fade in and out, a few quiet drops.
   const a = audio(); if(!a) return;
-  const t = a.currentTime, len = 2.6;
+  const t = a.currentTime, len = 3.2;
   const buf = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = buf.getChannelData(0);
-  for(let i=0;i<d.length;i++) d[i] = Math.random()*2 - 1;
+  let last = 0;
+  for(let i=0;i<d.length;i++){ last = last*.92 + (Math.random()*2 - 1)*.08; d[i] = last * 3; }
   const src = a.createBufferSource(); src.buffer = buf;
-  const f = a.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 1800; f.Q.value = .6;
-  const g = a.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.07, t+.5); g.gain.linearRampToValueAtTime(.05, t+1.8); g.gain.linearRampToValueAtTime(0, t+len);
-  src.connect(f).connect(g).connect(a.destination); src.start(t);
-  for(let i=0;i<14;i++){ // little droplets
-    const o = a.createOscillator(), og = a.createGain(), st = t + .3 + Math.random()*2;
-    o.frequency.setValueAtTime(1400 + Math.random()*1600, st); o.frequency.exponentialRampToValueAtTime(500, st+.08);
-    og.gain.setValueAtTime(.025, st); og.gain.exponentialRampToValueAtTime(.0001, st+.1);
-    o.connect(og).connect(a.destination); o.start(st); o.stop(st+.12);
+  const lp = a.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 900;
+  const hp = a.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 180;
+  const g = a.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.03, t+.9); g.gain.setValueAtTime(.03, t+1.9); g.gain.linearRampToValueAtTime(0, t+len);
+  src.connect(hp).connect(lp).connect(g).connect(a.destination); src.start(t);
+  for(let i=0;i<6;i++){
+    const o = a.createOscillator(), og = a.createGain(), st = t + .6 + Math.random()*2;
+    o.type = "sine"; o.frequency.setValueAtTime(700 + Math.random()*500, st); o.frequency.exponentialRampToValueAtTime(380, st+.12);
+    og.gain.setValueAtTime(0, st); og.gain.linearRampToValueAtTime(.008, st+.01); og.gain.exponentialRampToValueAtTime(.0001, st+.16);
+    o.connect(og).connect(a.destination); o.start(st); o.stop(st+.18);
   }
 }
 function playChime(){
@@ -605,10 +618,12 @@ function renderGarden(){
   if(typeof renderStory === "function" && $("storyBtn")) renderStory();
 
 function renderSettings(){
+  $("setTheme").value = settings.theme;
   $("setVer").value = settings.ver; $("setYv").value = settings.yv;
   $("setSound").textContent = settings.sound ? "On" : "Off";
   $("setSound").classList.toggle("on", settings.sound); $("setSound").setAttribute("aria-pressed", settings.sound);
 }
+$("setTheme").addEventListener("change", e => { settings.theme = e.target.value; saveSettings(); applyTheme(); });
 $("setVer").addEventListener("change", e => { settings.ver = e.target.value; saveSettings(); render(); renderStory(); });
 $("setYv").addEventListener("change", e => { settings.yv = e.target.value; saveSettings(); render(); renderStory(); });
 $("setSound").addEventListener("click", () => { settings.sound = !settings.sound; saveSettings(); renderSettings(); if(settings.sound) playChime(); });
