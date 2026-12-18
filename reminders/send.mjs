@@ -7,7 +7,7 @@ if (!raw) {
   process.exit(0);
 }
 const cfg = JSON.parse(raw);
-webpush.setVapidDetails("https://samsiminya.github.io/Selah-Seed-/", cfg.publicKey, cfg.privateKey);
+webpush.setVapidDetails("https://samsiminya.github.io/Selah-Seed/", cfg.publicKey, cfg.privateKey);
 
 // Pick the slot from the input, or from the time of day in South Africa (UTC+2).
 const hour = (new Date().getUTCHours() + 2) % 24;

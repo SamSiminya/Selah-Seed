@@ -2,7 +2,7 @@
 
 A daily verse, prayer and reflection app. Each day you show up waters this week's seed, which grows from Monday to Sunday into a blossoming tree.
 
-- Live app: https://samsiminya.github.io/Selah-Seed-/
+- Live app: https://samsiminya.github.io/Selah-Seed/
 - Install on Android: open the link in Chrome, then menu ⋮ > Add to Home screen / Install app.
 - Install on iPhone: open the link in Safari, then Share > Add to Home Screen.
 
