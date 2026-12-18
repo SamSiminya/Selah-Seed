@@ -21,6 +21,7 @@
 --leaf:#3d8b4f;--leaf2:#5fb06c;--soil:#6e4428;--soil2:#8d5a36;--bloom:#e0577f;--sun:#f3b23c;--water:#4aa3df}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
 h1,h2{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.05;margin:0}
 h1{font-size:clamp(32px,6vw,48px)}
@@ -71,6 +72,26 @@ a{color:var(--leaf);font-weight:700}
 textarea{width:100%;min-height:130px;font:16px/1.5 inherit;font-family:inherit;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
 .q{font-weight:700}
 .saved{color:var(--soft);font-size:14px}
+.garden{margin-top:28px;background:linear-gradient(180deg,var(--sky1),var(--sky2));border-radius:22px;padding:20px}
+.ghead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ghead h2{margin:0;text-align:center;flex:1}
+.nav{width:44px;height:44px;border-radius:50%;border:2px solid var(--leaf);background:transparent;color:var(--ink);font-size:24px;line-height:1}
+.nav:disabled{opacity:.3;cursor:default}
+.gstats{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:10px 0 6px;color:var(--soft)}
+.gstats b{color:var(--ink);font-size:20px;font-family:Fraunces,Georgia,serif;margin-right:4px}
+.plots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,104px),1fr));gap:10px;margin-top:8px}
+.plot{border:0;background:transparent;color:var(--ink);padding:6px;border-radius:14px;text-align:center}
+.plot svg{width:100%;display:block}
+.plot.sel{background:color-mix(in srgb,var(--leaf) 14%,transparent)}
+.plot.empty svg{opacity:.4}
+.plot b{display:block;font-size:14px}
+.plot span{font-size:13px;color:var(--soft)}
+.weekdetail{margin-top:14px;background:var(--bg);border-radius:16px;padding:16px;display:grid;gap:12px}
+.weekdetail h3{margin:0;font-family:Fraunces,Georgia,serif;font-size:20px}
+.entry{border-top:1px solid var(--line);padding-top:10px}
+.entry .when{font-weight:700;font-size:14px;color:var(--leaf)}
+.entry .vref{color:var(--soft);font-size:14px}
+.entry p{margin:4px 0 0;white-space:pre-wrap}
 .remind{margin-top:16px}.remind ol{margin:8px 0;padding-left:22px}.remind li{margin:4px 0}
 .note{color:var(--soft);font-size:14px;margin-top:20px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,120px);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-weight:700;transition:transform .35s;max-width:calc(100% - 32px);text-align:center;z-index:5}
@@ -143,6 +164,17 @@ textarea{width:100%;min-height:130px;font:16px/1.5 inherit;font-family:inherit;p
       </div>
     </section>
   </div>
+  <section class="garden" id="garden" aria-labelledby="gardenTitle">
+    <div class="ghead">
+      <button class="nav" id="gPrev" aria-label="Previous month">‹</button>
+      <h2 id="gardenTitle">Your garden</h2>
+      <button class="nav" id="gNext" aria-label="Next month">›</button>
+    </div>
+    <div class="gstats" id="gStats"></div>
+    <div class="plots" id="plots"></div>
+    <div class="weekdetail" id="weekDetail" hidden></div>
+  </section>
+
   <section class="card remind" id="remindCard">
     <div class="tag">Daily reminders</div>
     <h2>Prayer reminders at about 6:15 AM, 12:15 PM and 8:15 PM</h2>
@@ -338,6 +370,7 @@ function update(change){
   days[today] = next;
   saveLocal();
   render();
+  if(typeof renderGarden === "function") renderGarden();
   if(!wasEngaged && engaged(next)){
     water();
     const st = Math.min(weekDates(new Date()).filter(d => engaged(days[d])).length, 7);
@@ -369,6 +402,80 @@ function fillReflection(){
 
 render();
 fillReflection();
+
+// ---------- Monthly garden ----------
+// Each Mon-Sun week belongs to the month that holds its Thursday, so no week is counted twice.
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const esc = t => String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let gMonth = (() => { const n = new Date(); const th = new Date(n.getFullYear(), n.getMonth(), n.getDate() - ((n.getDay()+6)%7) + 3); return { y: th.getFullYear(), m: th.getMonth() }; })();
+let gSel = null;
+const firstMonth = () => {
+  const ks = Object.keys(days).filter(k => engaged(days[k])).sort();
+  if(!ks.length) return null;
+  const [y,m,d] = ks[0].split("-").map(Number); const x = new Date(y, m-1, d);
+  const th = new Date(y, m-1, d - ((x.getDay()+6)%7) + 3); return { y: th.getFullYear(), m: th.getMonth() };
+};
+function monthWeeks(y, m){
+  const weeks = [];
+  let d = new Date(y, m, 1); d = new Date(y, m, 1 - ((d.getDay()+6)%7)); // Monday on or before the 1st
+  for(let i=0;i<6;i++){
+    const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() + i*7);
+    const th = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate()+3);
+    if(th.getMonth() === m && th.getFullYear() === y) weeks.push(weekDates(mon));
+  }
+  return weeks;
+}
+const shortDate = k => { const [y,m,d] = k.split("-").map(Number); return d + " " + MONTHS[m-1].slice(0,3); };
+function renderGarden(){
+  const { y, m } = gMonth, today = ymd(new Date());
+  const weeks = monthWeeks(y, m);
+  $("gardenTitle").textContent = MONTHS[m] + " garden";
+  const now = new Date(); const nowTh = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay()+6)%7) + 3);
+  $("gNext").disabled = y > nowTh.getFullYear() || (y === nowTh.getFullYear() && m >= nowTh.getMonth());
+  const fm = firstMonth();
+  $("gPrev").disabled = !fm || y < fm.y || (y === fm.y && m <= fm.m);
+
+  const all = weeks.flat().map(k => days[k]).filter(Boolean);
+  const nDays = all.filter(engaged).length, nPrayers = all.reduce((a,x) => a + (x.p||[]).filter(Boolean).length, 0), nRefl = all.filter(x => (x.r||"").trim()).length;
+  const trees = weeks.filter(w => w.filter(k => engaged(days[k])).length === 7).length;
+  $("gStats").innerHTML = [[nDays,"days watered"],[nPrayers,"prayers"],[nRefl,"reflections"],[trees, trees === 1 ? "full tree" : "full trees"]].map(([n,l]) => `<div><b>${n}</b>${l}</div>`).join("");
+
+  $("plots").innerHTML = weeks.map((w,i) => {
+    const n = w.filter(k => engaged(days[k])).length;
+    const current = w.includes(today), future = w[0] > today;
+    const label = current ? "Growing now" : future ? "Still to come" : n === 0 ? "Not planted" : STAGES[n][0];
+    return `<button class="plot ${n ? "" : "empty"} ${gSel === w[0] ? "sel" : ""}" data-w="${w[0]}" ${n ? "" : "disabled"} aria-label="Week of ${shortDate(w[0])}: ${label}">
+      <svg viewBox="0 30 320 250" aria-hidden="true">${plantSVG(n)}</svg>
+      <b>${shortDate(w[0])} to ${shortDate(w[6])}</b><span>${label}${n ? " · " + n + "/7" : ""}</span></button>`;
+  }).join("");
+  renderWeekDetail();
+}
+function renderWeekDetail(){
+  const box = $("weekDetail");
+  if(!gSel){ box.hidden = true; return; }
+  const [y,m,d] = gSel.split("-").map(Number);
+  const w = weekDates(new Date(y, m-1, d));
+  const rows = w.filter(k => engaged(days[k])).map(k => {
+    const x = days[k], [yy,mm,dd] = k.split("-").map(Number), dt = new Date(yy, mm-1, dd);
+    const v = VERSES[dayNumber(dt) % VERSES.length];
+    const np = (x.p||[]).filter(Boolean).length;
+    const did = [x.v ? "read the verse" : "", np ? np + (np === 1 ? " prayer" : " prayers") : ""].filter(Boolean).join(", ");
+    return `<div class="entry"><div class="when">${DAYNAMES[(dt.getDay()+6)%7]} ${dd} ${MONTHS[mm-1].slice(0,3)}${did ? " · " + did : ""}</div>
+      <div class="vref">${esc(v[0])}: ${esc(v[3])}</div>${(x.r||"").trim() ? `<p>${esc(x.r)}</p>` : ""}</div>`;
+  }).join("");
+  box.innerHTML = `<h3>Week of ${shortDate(w[0])}</h3>${rows}`;
+  box.hidden = false;
+}
+$("plots").addEventListener("click", e => {
+  const b = e.target.closest(".plot"); if(!b || b.disabled) return;
+  gSel = gSel === b.dataset.w ? null : b.dataset.w;
+  renderGarden();
+  if(gSel) $("weekDetail").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest" });
+});
+const shiftMonth = k => { let { y, m } = gMonth; m += k; if(m < 0){ m = 11; y--; } if(m > 11){ m = 0; y++; } gMonth = { y, m }; gSel = null; renderGarden(); };
+$("gPrev").addEventListener("click", () => shiftMonth(-1));
+$("gNext").addEventListener("click", () => shiftMonth(1));
+renderGarden();
 
 // ---------- Installable app: offline support ----------
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
