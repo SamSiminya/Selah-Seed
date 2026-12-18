@@ -17,7 +17,7 @@
 :root{color-scheme:light dark;
 /* Light theme uses Sam's palette: Forest #294B38, Sage #91A989, Cream #F6F3E9, Earth #9B7955, Sunlight #E6C77D */
 --bg:light-dark(#F6F3E9,#0d1411);--ink:light-dark(#294B38,#eef3ee);--soft:light-dark(#6E6248,#a9b8ad);
---sky1:light-dark(#E6C77D,#13233a);--sky2:light-dark(#F6F3E9,#0d1411);
+--sky1:light-dark(#F6F3E9,#13233a);--sky2:light-dark(#DDE7D2,#0d1411);--panel1:light-dark(#EEF1E4,#13233a);
 --card:light-dark(#FBF9F3,#16201b);--line:light-dark(#D3DBCC,#2a3730);
 --sunc:light-dark(#F2B64A,#f6c453);--leaf:light-dark(#294B38,#3d8b4f);--sage:light-dark(#91A989,#5fb06c);--earth:#9B7955;--leaf2:#5fb06c;--soil:#6e4428;--soil2:#8d5a36;--bloom:#e0577f;--sun:#f3b23c;--water:#4aa3df}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -73,7 +73,7 @@ a{color:var(--leaf);font-weight:700}
 textarea{width:100%;min-height:130px;font:16px/1.5 inherit;font-family:inherit;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
 .q{font-weight:700}
 .saved{color:var(--soft);font-size:14px}
-.garden{margin-top:28px;background:linear-gradient(180deg,var(--sky1),var(--sky2));border-radius:22px;padding:20px}
+.garden{margin-top:28px;background:linear-gradient(180deg,var(--panel1),var(--sky2));border-radius:22px;padding:20px}
 .ghead{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .ghead h2{margin:0;text-align:center;flex:1}
 .nav{width:44px;height:44px;border-radius:50%;border:2px solid var(--leaf);background:transparent;color:var(--ink);font-size:24px;line-height:1}
@@ -120,7 +120,7 @@ body{padding-bottom:84px}
 .brand{color:inherit;text-decoration:none}
 .gear{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;color:var(--ink);border:2px solid color-mix(in srgb,var(--ink) 20%,transparent)}
 .gear svg{width:24px;height:24px}
-.scene{background:linear-gradient(180deg,var(--sky1),var(--sky2));padding:0 16px 12px}
+.scene{background:linear-gradient(180deg,var(--panel1),var(--sky2));padding:0 16px 12px}
 .scene .stage{margin-top:0}
 .status-box .date{margin-bottom:4px}
 .meter{height:10px;border-radius:99px;background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden;max-width:420px;margin:0 0 14px}
@@ -446,7 +446,7 @@ function applyTheme(){
   const r = document.documentElement;
   if(settings.theme === "light" || settings.theme === "dark") r.dataset.theme = settings.theme; else delete r.dataset.theme;
   const dark = settings.theme === "dark" || (settings.theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
-  const m = document.querySelector('meta[name="theme-color"]'); if(m) m.content = dark ? "#13233a" : "#E6C77D";
+  const m = document.querySelector('meta[name="theme-color"]'); if(m) m.content = dark ? "#13233a" : "#F6F3E9";
 }
 applyTheme();
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyTheme);
