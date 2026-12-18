@@ -564,7 +564,7 @@ function buildStory(y, m){
   const cands = VERSE_THEME.map((t,i) => t === top ? i : -1).filter(i => i >= 0);
   const pick = cands.find(i => !seen.has(i)) ?? cands[0];
   const nextName = MONTHS[(m+1) % 12];
-  h += `<h4>${isNow ? "Carry this with you" : "Carry this into " + nextName}</h4><blockquote>${esc(VERSES[pick][2])}</blockquote><p class="vref">${esc(VERSES[pick][0])} (KJV)</p>`;
+  h += `<h4>${isNow ? "Carry this with you" : "Carry this into " + nextName}</h4><blockquote>${esc(VERSES[pick][2])}</blockquote><div class="row"><span class="vref">${esc(VERSES[pick][0])} (KJV)</span><a href="https://www.bible.com/bible/1/${VERSES[pick][1]}.KJV" target="_blank" rel="noopener">Open in YouVersion</a></div>`;
   if(refl.length){
     h += `<h4>Go deeper with Claude</h4><p>Copy your month's reflections and paste them into Claude for a fuller reflection on how they connect.</p>
       <div class="row"><button class="btn" id="copyStory">Copy my reflections</button><a href="https://claude.ai/new" target="_blank" rel="noopener">Open Claude</a><span class="saved" id="copyStoryMsg"></span></div>`;
