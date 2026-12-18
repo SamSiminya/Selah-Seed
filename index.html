@@ -167,6 +167,26 @@ body[data-view=garden] .scene,body[data-view=settings] .scene{display:none}
 .blooming .bonusG>:last-child{animation:pop .9s ease-out;transform-box:fill-box;transform-origin:center}
 @keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.25)}100%{transform:scale(1)}}
 .gline{text-align:center;color:var(--soft);margin:8px 0 4px;font-style:italic}
+.vtop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.heart{width:44px;height:44px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;color:var(--bloom)}
+.heart svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.heart[aria-pressed=true] svg{fill:currentColor}
+.heart.pulse svg{animation:pop .5s ease-out}
+.favs{margin-top:26px}
+.subtabs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:none}
+.subtabs button{flex:none;min-height:40px;padding:6px 14px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:14px}
+.subtabs button.on{background:var(--leaf);border-color:var(--leaf);color:var(--bg)}
+.fav{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:12px;display:grid;gap:8px}
+.fav blockquote{font-size:18px}
+.fav .row{justify-content:space-between}
+.fav .tags{display:flex;gap:6px;flex-wrap:wrap}
+.tagchip{font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--sage) 30%,transparent);color:var(--ink)}
+.pick{display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px}
+.pick button{min-height:36px;padding:4px 12px;border-radius:999px;border:2px solid var(--line);background:transparent;color:var(--ink);font-size:14px}
+.pick button.on{border-color:var(--leaf);background:color-mix(in srgb,var(--leaf) 15%,transparent);font-weight:700}
+.pick form{display:flex;gap:6px;flex-wrap:wrap}
+.pick input{font:inherit;font-size:16px;min-height:36px;padding:4px 10px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);width:12em}
+.linkbtn{border:0;background:none;color:var(--leaf);font-weight:700;padding:8px 0;min-height:44px}
 .note{color:var(--soft);font-size:14px;margin-top:20px}
 #toast{pointer-events:none;position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,120px);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-weight:700;transition:transform .35s;max-width:calc(100% - 32px);text-align:center;z-index:5}
 #toast.show{transform:translate(-50%,0)}
@@ -240,13 +260,18 @@ body[data-view=garden] .scene,body[data-view=settings] .scene{display:none}
 
   <section class="view" id="view-scripture" hidden>
     <section class="card" id="verseCard">
-      <div class="tag">Scripture · gives sunlight</div>
+      <div class="vtop"><div class="tag">Scripture · gives sunlight</div><button class="heart" id="favBtn" aria-pressed="false" aria-label="Add to favourites"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 7.9 3.6 4.5 7 4.5c2 0 3.4 1.1 5 3 1.6-1.9 3-3 5-3 3.4 0 5.6 3.4 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg></button></div>
       <blockquote id="verseText"></blockquote>
       <div class="ref" id="verseRef"></div>
       <div class="row">
         <button class="btn main" id="verseBtn">I've read it</button>
         <a id="yvLink" href="https://www.bible.com" target="_blank" rel="noopener">Open in YouVersion</a>
       </div>
+    </section>
+    <section class="favs" aria-labelledby="favTitle">
+      <h2 id="favTitle">Favourites</h2>
+      <div class="subtabs" id="favTabs" role="tablist" aria-label="Themes"></div>
+      <div id="favList"></div>
     </section>
   </section>
 
@@ -645,6 +670,16 @@ function plantSVG(stage, bonus = 0){
   return ground() + `<g class="pb">${s}${bonusSVG(stage, bonus)}</g>`;
 }
 
+// ---------- Favourite scriptures ----------
+// favs = { items: { verseIndex: { i, at, themes:[...] } }, custom: ["My theme", ...] }
+const FKEY = "selahseed.favs.v1";
+const BASE_THEMES = ["Love","Happiness","Loss & Grief","Encouragement","Discipline","Hope","Knowledge","Courage","Anxiety & Stress","Peace","Faith","Gratitude"];
+let favs = { items:{}, custom:[] };
+try { favs = { ...favs, ...(JSON.parse(localStorage.getItem(FKEY) || "{}") || {}) }; } catch(e) {}
+const saveFavs = () => { try { localStorage.setItem(FKEY, JSON.stringify(favs)); } catch(e) {} };
+const allThemes = () => [...BASE_THEMES, ...favs.custom];
+let favTab = "All", favEdit = null;
+
 // ---------- Growth ----------
 // Scripture gives sunlight, prayer gives water, a reflection grows a leaf or blossom.
 // Each day is worth up to 1 point (a third for each of the three). Points never go down.
@@ -702,6 +737,8 @@ function render(){
   $("verseText").textContent = verseText(vi);
   $("verseRef").textContent = verse[0] + " (" + settings.ver + ")";
   $("yvLink").href = yvUrl(vi);
+  const fav = !!favs.items[vi];
+  $("favBtn").setAttribute("aria-pressed", fav); $("favBtn").setAttribute("aria-label", fav ? "Remove from favourites" : "Add to favourites");
   $("verseBtn").textContent = t.v ? "Read ✓" : "I've read it";
   $("verseBtn").classList.toggle("on", t.v);
   $("verseCard").classList.toggle("done", t.v);
@@ -1018,8 +1055,8 @@ function renderSettings(){
   $("setBirds").disabled = !settings.sound;
 }
 $("setTheme").addEventListener("change", e => { settings.theme = e.target.value; saveSettings(); applyTheme(); });
-$("setVer").addEventListener("change", e => { settings.ver = e.target.value; saveSettings(); render(); renderStory(); });
-$("setYv").addEventListener("change", e => { settings.yv = e.target.value; saveSettings(); render(); renderStory(); });
+$("setVer").addEventListener("change", e => { settings.ver = e.target.value; saveSettings(); render(); renderStory(); renderFavs(); });
+$("setYv").addEventListener("change", e => { settings.yv = e.target.value; saveSettings(); render(); renderStory(); renderFavs(); });
 $("setSound").addEventListener("click", () => { settings.sound = !settings.sound; saveSettings(); renderSettings(); if(settings.sound) playChime(); scheduleAmbient(); });
 $("setBirds").addEventListener("click", () => { settings.birds = !settings.birds; saveSettings(); renderSettings(); if(settings.birds) playBird(); scheduleAmbient(); });
 // Sound can only start after a tap, so wake the audio on the first tap and begin the background birds.
@@ -1046,6 +1083,56 @@ function renderJournal(){
     : `<p class="sub">Your saved reflections will gather here.</p>`;
 }
 renderJournal();
+
+// ---------- Favourites list with theme sub-tabs ----------
+function renderFavs(){
+  const list = Object.values(favs.items).sort((a,b) => b.at - a.at);
+  const used = new Set(list.flatMap(f => f.themes));
+  const tabs = ["All", ...allThemes().filter(t => used.has(t))];
+  if(!tabs.includes(favTab)) favTab = "All";
+  $("favTabs").innerHTML = list.length ? tabs.map(t => `<button role="tab" aria-selected="${t === favTab}" class="${t === favTab ? "on" : ""}" data-t="${esc(t)}">${esc(t)}</button>`).join("") : "";
+  const shown = favTab === "All" ? list : list.filter(f => f.themes.includes(favTab));
+  $("favList").innerHTML = !list.length ? `<p class="sub">Tap the heart on a verse to keep it here. You can then sort your favourites into themes like Love, Hope or Courage.</p>`
+    : shown.map(f => {
+      const v = VERSES[f.i], open = favEdit === f.i;
+      return `<article class="fav" data-i="${f.i}">
+        <blockquote>${esc(verseText(f.i))}</blockquote>
+        <div class="row"><span class="ref">${esc(v[0])} (${settings.ver})</span><a href="${yvUrl(f.i)}" target="_blank" rel="noopener">Open in YouVersion</a></div>
+        <div class="tags">${f.themes.map(t => `<span class="tagchip">${esc(t)}</span>`).join("")}</div>
+        <div class="row"><button class="linkbtn" data-act="edit">${open ? "Done" : f.themes.length ? "Change themes" : "Add themes"}</button><button class="linkbtn" data-act="remove">Remove</button></div>
+        ${open ? `<div class="pick">${allThemes().map(t => `<button data-theme="${esc(t)}" class="${f.themes.includes(t) ? "on" : ""}" aria-pressed="${f.themes.includes(t)}">${esc(t)}</button>`).join("")}
+          <form data-act="new"><input name="t" maxlength="30" placeholder="New theme" aria-label="New theme name"><button class="on">Add</button></form></div>` : ""}
+      </article>`;
+    }).join("");
+}
+$("favBtn").addEventListener("click", () => {
+  const i = dayNumber(new Date()) % VERSES.length;
+  if(favs.items[i]) delete favs.items[i];
+  else { favs.items[i] = { i, at: Date.now(), themes: [] }; favEdit = i; toast("Saved to your favourites"); playTick(); }
+  saveFavs(); render(); renderFavs();
+  const b = $("favBtn"); b.classList.remove("pulse"); void b.offsetWidth; b.classList.add("pulse");
+});
+$("favTabs").addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return; favTab = b.dataset.t; renderFavs(); });
+$("favList").addEventListener("click", e => {
+  const card = e.target.closest(".fav"); if(!card) return;
+  const i = +card.dataset.i, f = favs.items[i]; if(!f) return;
+  const b = e.target.closest("button"); if(!b) return;
+  if(b.dataset.act === "edit"){ favEdit = favEdit === i ? null : i; renderFavs(); }
+  else if(b.dataset.act === "remove"){ delete favs.items[i]; saveFavs(); render(); renderFavs(); }
+  else if(b.dataset.theme){ const t = b.dataset.theme; f.themes = f.themes.includes(t) ? f.themes.filter(x => x !== t) : [...f.themes, t]; saveFavs(); renderFavs(); }
+});
+$("favList").addEventListener("submit", e => {
+  e.preventDefault();
+  const card = e.target.closest(".fav"), f = favs.items[+card.dataset.i];
+  const t = e.target.t.value.trim().replace(/\s+/g, " ");
+  if(!t || !f) return;
+  const existing = allThemes().find(x => x.toLowerCase() === t.toLowerCase());
+  const name = existing || t;
+  if(!existing) favs.custom.push(name);
+  if(!f.themes.includes(name)) f.themes.push(name);
+  saveFavs(); renderFavs();
+});
+renderFavs();
 
 }
 </script>
