@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Selah Seed">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito+Sans:opsz,wght@6..12,400;6..12,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito+Sans:ital,opsz,wght@0,6..12,400;0,6..12,700;0,6..12,800;1,6..12,400&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#fffaf1,#0d1411);--ink:light-dark(#3b2414,#eef3ee);--soft:light-dark(#86614a,#a9b8ad);
@@ -101,6 +101,17 @@ textarea{width:100%;min-height:130px;font:16px/1.5 inherit;font-family:inherit;p
 .set{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .set label{font-weight:700}
 select{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);max-width:100%}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:56px;height:56px;flex:none}
+.brand h1{font-family:"Nunito Sans",system-ui,sans-serif;font-weight:800;text-transform:uppercase;letter-spacing:.04em;font-size:clamp(26px,5vw,38px);color:light-dark(#2f4a33,#e3eedc)}
+.tagline{margin:2px 0 0;font-style:italic;color:var(--soft)}
+.hero.slim{padding-bottom:16px}
+body{padding-bottom:84px}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:8px;padding:8px 16px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);z-index:4}
+.tab{flex:1;max-width:200px;min-height:52px;border:0;border-radius:14px;background:transparent;color:var(--soft);font-weight:700;font-size:14px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.tab svg{width:24px;height:24px}
+.tab.on{color:var(--leaf);background:color-mix(in srgb,var(--leaf) 12%,transparent)}
+#toast{bottom:96px}
 .note{color:var(--soft);font-size:14px;margin-top:20px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,120px);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-weight:700;transition:transform .35s;max-width:calc(100% - 32px);text-align:center;z-index:5}
 #toast.show{transform:translate(-50%,0)}
@@ -135,10 +146,11 @@ select{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border-radiu
   <linearGradient id="gBud" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f07a98"/><stop offset="1" stop-color="#c13b62"/></linearGradient>
   <radialGradient id="gSun" cx=".5" cy=".5" r=".5"><stop offset=".55" stop-color="#f6c453"/><stop offset=".7" stop-color="#f6c453" stop-opacity=".35"/><stop offset="1" stop-color="#f6c453" stop-opacity="0"/></radialGradient>
 </defs></svg>
+<div id="viewToday">
 <header class="hero">
   <div class="wrap">
     <div class="top">
-      <h1>Selah Seed</h1>
+      <div class="brand"><svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="44" r="33" fill="#d9e5c8"/><path d="M51 90 C49 70 52 50 48 22" fill="none" stroke="#3f6b45" stroke-width="3.2" stroke-linecap="round"/><path d="M48 40 C40 26 26 22 14 26 C20 40 36 44 48 40Z" fill="#7a9e63"/><path d="M49 28 C58 14 74 10 86 14 C80 30 62 34 49 28Z" fill="#4f7a4f"/><path d="M51 62 C60 52 74 50 84 54 C76 66 62 68 51 62Z" fill="#9bb980"/><path d="M22 91 Q50 84 78 91" fill="none" stroke="#a0855b" stroke-width="2.4" stroke-linecap="round"/></svg><div><h1>Selah Seed</h1><p class="tagline">Pause. Reflect. Grow.</p></div></div>
       <div class="date" id="today"></div>
     </div>
     <div class="stage">
@@ -189,15 +201,6 @@ select{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border-radiu
       </div>
     </section>
 
-    <section class="card" id="yvCard">
-      <div class="tag">YouVersion</div>
-      <h2>Did your YouVersion reading today?</h2>
-      <p class="sub" style="margin:0">Finish your plan or chapter in the Bible App, then mark it here. It waters your plant too.</p>
-      <div class="row">
-        <button class="btn" id="yvBtn">Mark today's reading done</button>
-        <a href="https://www.bible.com/reading-plans" target="_blank" rel="noopener">Open YouVersion</a>
-      </div>
-    </section>
   </div>
   <section class="garden" id="garden" aria-labelledby="gardenTitle">
     <div class="ghead">
@@ -212,6 +215,12 @@ select{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border-radiu
     <article class="weekdetail story" id="story" hidden></article>
   </section>
 
+</main>
+</div>
+
+<div id="viewSettings" hidden>
+<header class="hero slim"><div class="wrap"><div class="top"><div class="brand"><svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="44" r="33" fill="#d9e5c8"/><path d="M51 90 C49 70 52 50 48 22" fill="none" stroke="#3f6b45" stroke-width="3.2" stroke-linecap="round"/><path d="M48 40 C40 26 26 22 14 26 C20 40 36 44 48 40Z" fill="#7a9e63"/><path d="M49 28 C58 14 74 10 86 14 C80 30 62 34 49 28Z" fill="#4f7a4f"/><path d="M51 62 C60 52 74 50 84 54 C76 66 62 68 51 62Z" fill="#9bb980"/><path d="M22 91 Q50 84 78 91" fill="none" stroke="#a0855b" stroke-width="2.4" stroke-linecap="round"/></svg><div><h1>Settings</h1><p class="tagline">Pause. Reflect. Grow.</p></div></div></div></div></header>
+<main class="wrap">
   <section class="card remind" id="remindCard">
     <div class="tag">Daily reminders</div>
     <h2>Prayer reminders at about 6:15 AM, 12:15 PM and 8:15 PM</h2>
@@ -245,6 +254,12 @@ select{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border-radiu
   </section>
   <p class="note" id="syncNote">Your check-ins are saved privately on this device.</p>
 </main>
+</div>
+
+<nav class="tabs" aria-label="Sections">
+  <button class="tab on" data-view="viewToday" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-9M12 12C10 7 6 6 3 7c1 4 5 6 9 5zM12 10c2-5 6-6 9-5-1 4-5 6-9 5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Today</button>
+  <button class="tab" data-view="viewSettings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Settings</button>
+</nav>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -519,9 +534,6 @@ function render(){
   renderRemember(now, verse);
   $("reflCard").classList.toggle("done", !!t.r.trim());
   $("reflSaved").textContent = t.r.trim() ? "Saved for today" : "";
-  $("yvBtn").textContent = t.y ? "Reading done ✓" : "Mark today's reading done";
-  $("yvBtn").classList.toggle("on", !!t.y);
-  $("yvCard").classList.toggle("done", !!t.y);
 }
 
 // ---------- Actions ----------
@@ -548,7 +560,6 @@ function update(change){
 }
 
 $("verseBtn").addEventListener("click", () => { const t = days[ymd(new Date())]; update({ v: !(t && t.v) }); });
-$("yvBtn").addEventListener("click", () => { const t = days[ymd(new Date())]; update({ y: !(t && t.y) }); });
 $("prayers").addEventListener("click", e => {
   const b = e.target.closest(".prayer"); if(!b) return;
   const t = days[ymd(new Date())] || blank(ymd(new Date()));
@@ -602,9 +613,9 @@ function renderGarden(){
   $("gPrev").disabled = !fm || y < fm.y || (y === fm.y && m <= fm.m);
 
   const all = weeks.flat().map(k => days[k]).filter(Boolean);
-  const nDays = all.filter(engaged).length, nPrayers = all.reduce((a,x) => a + (x.p||[]).filter(Boolean).length, 0), nRefl = all.filter(x => (x.r||"").trim()).length, nYv = all.filter(x => x.y).length;
+  const nDays = all.filter(engaged).length, nPrayers = all.reduce((a,x) => a + (x.p||[]).filter(Boolean).length, 0), nRefl = all.filter(x => (x.r||"").trim()).length;
   const trees = weeks.filter(w => w.filter(k => engaged(days[k])).length === 7).length;
-  $("gStats").innerHTML = [[nDays,"days watered"],[nPrayers,"prayers"],[nRefl,"reflections"],[nYv,"YouVersion readings"],[trees, trees === 1 ? "full tree" : "full trees"]].map(([n,l]) => `<div><b>${n}</b>${l}</div>`).join("");
+  $("gStats").innerHTML = [[nDays,"days watered"],[nPrayers,"prayers"],[nRefl,"reflections"],[trees, trees === 1 ? "full tree" : "full trees"]].map(([n,l]) => `<div><b>${n}</b>${l}</div>`).join("");
 
   $("plots").innerHTML = weeks.map((w,i) => {
     const n = w.filter(k => engaged(days[k])).length;
@@ -628,6 +639,14 @@ $("setVer").addEventListener("change", e => { settings.ver = e.target.value; sav
 $("setYv").addEventListener("change", e => { settings.yv = e.target.value; saveSettings(); render(); renderStory(); });
 $("setSound").addEventListener("click", () => { settings.sound = !settings.sound; saveSettings(); renderSettings(); if(settings.sound) playChime(); });
 renderSettings();
+
+// ---------- Tabs ----------
+document.querySelector(".tabs").addEventListener("click", e => {
+  const t = e.target.closest(".tab"); if(!t) return;
+  document.querySelectorAll(".tab").forEach(b => { const on = b === t; b.classList.toggle("on", on); on ? b.setAttribute("aria-current","page") : b.removeAttribute("aria-current"); });
+  ["viewToday","viewSettings"].forEach(id => $(id).hidden = id !== t.dataset.view);
+  scrollTo(0, 0);
+});
 }
 function renderWeekDetail(){
   const box = $("weekDetail");
@@ -638,7 +657,7 @@ function renderWeekDetail(){
     const x = days[k], [yy,mm,dd] = k.split("-").map(Number), dt = new Date(yy, mm-1, dd);
     const v = VERSES[dayNumber(dt) % VERSES.length];
     const np = (x.p||[]).filter(Boolean).length;
-    const did = [x.v ? "read the verse" : "", x.y ? "YouVersion reading" : "", np ? np + (np === 1 ? " prayer" : " prayers") : ""].filter(Boolean).join(", ");
+    const did = [x.v ? "read the verse" : "", np ? np + (np === 1 ? " prayer" : " prayers") : ""].filter(Boolean).join(", ");
     return `<div class="entry"><div class="when">${DAYNAMES[(dt.getDay()+6)%7]} ${dd} ${MONTHS[mm-1].slice(0,3)}${did ? " · " + did : ""}</div>
       <div class="vref">${esc(v[0])}: ${esc(v[3])}</div>${(x.r||"").trim() ? `<p>${esc(x.r)}</p>` : ""}</div>`;
   }).join("");
@@ -687,7 +706,6 @@ function buildStory(y, m){
 
   let h = `<h3>${name}'s story${isNow ? " so far" : ""}</h3>`;
   h += `<p>In ${name} you came back on <b>${ks.length} ${ks.length === 1 ? "day" : "days"}</b>, prayed <b>${nP} ${nP === 1 ? "time" : "times"}</b> and wrote <b>${refl.length} ${refl.length === 1 ? "reflection" : "reflections"}</b>.`
-     + (all.some(x => x.y) ? ` You also kept up your YouVersion reading on ${all.filter(x => x.y).length} ${all.filter(x => x.y).length === 1 ? "day" : "days"}.` : "")
      + (best > 1 ? ` Your longest run was ${best} days in a row.` : "")
      + (trees ? ` You grew ${trees} full ${trees === 1 ? "tree" : "trees"}.` : "") + `</p>`;
 
