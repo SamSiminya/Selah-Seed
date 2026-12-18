@@ -38,7 +38,7 @@ webpush.setVapidDetails("https://samsiminya.github.io/Selah-Seed/", cfg.vapidPub
 const rpc = async (fn, body) => {
   const res = await fetch(`${cfg.supabaseUrl}/rest/v1/rpc/${fn}`, {
     method: "POST",
-    headers: { apikey: cfg.supabaseAnonKey, Authorization: `Bearer ${cfg.supabaseAnonKey}`, "Content-Type": "application/json" },
+    headers: { apikey: cfg.supabaseAnonKey, ...(cfg.supabaseAnonKey.startsWith("eyJ") ? { Authorization: `Bearer ${cfg.supabaseAnonKey}` } : {}), "Content-Type": "application/json" },
     body: JSON.stringify(body)
   });
   if (!res.ok) throw new Error(`${fn} failed: ${res.status} ${await res.text()}`);

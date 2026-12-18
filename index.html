@@ -1022,7 +1022,7 @@ async function register(sub){
   if(!PUSH.supabaseUrl) throw new Error("Reminders are still being set up. Please try again soon.");
   const res = await fetch(PUSH.supabaseUrl + "/rest/v1/push_subs", {
     method: "POST",
-    headers: { apikey: PUSH.supabaseAnonKey, Authorization: "Bearer " + PUSH.supabaseAnonKey, "Content-Type": "application/json", Prefer: "return=minimal" },
+    headers: { apikey: PUSH.supabaseAnonKey, ...(PUSH.supabaseAnonKey.startsWith("eyJ") ? { Authorization: "Bearer " + PUSH.supabaseAnonKey } : {}), "Content-Type": "application/json", Prefer: "return=minimal" },
     body: JSON.stringify({ endpoint: sub.endpoint, sub: sub.toJSON() })
   });
   if(!res.ok && res.status !== 409) throw new Error("Couldn't reach the reminder list (" + res.status + ").");
