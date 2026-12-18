@@ -48,7 +48,7 @@ button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid va
 .day.future .dot{opacity:.45}
 
 main{padding:24px 16px 48px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:12px}
 .card.done{border-color:var(--leaf)}
 .tag{font-size:14px;font-weight:700;color:var(--leaf)}
@@ -167,6 +167,16 @@ textarea{width:100%;min-height:130px;font:16px/1.5 inherit;font-family:inherit;p
       <div class="row">
         <button class="btn main" id="reflBtn">Save reflection</button>
         <span class="saved" id="reflSaved"></span>
+      </div>
+    </section>
+
+    <section class="card" id="yvCard">
+      <div class="tag">YouVersion</div>
+      <h2>Did your YouVersion reading today?</h2>
+      <p class="sub" style="margin:0">Finish your plan or chapter in the Bible App, then mark it here. It waters your plant too.</p>
+      <div class="row">
+        <button class="btn" id="yvBtn">Mark today's reading done</button>
+        <a href="https://www.bible.com/reading-plans" target="_blank" rel="noopener">Open YouVersion</a>
       </div>
     </section>
   </div>
@@ -291,8 +301,8 @@ let days = {};
 try { days = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch(e) { days = {}; }
 const saveLocal = () => { try { localStorage.setItem(KEY, JSON.stringify(days)); } catch(e) {} };
 
-const blank = d => ({ d, v:false, p:[false,false,false], r:"", t:0 });
-const engaged = x => !!x && (x.v || (x.p||[]).some(Boolean) || !!(x.r||"").trim());
+const blank = d => ({ d, v:false, p:[false,false,false], r:"", y:false, t:0 });
+const engaged = x => !!x && (x.v || x.y || (x.p||[]).some(Boolean) || !!(x.r||"").trim());
 
 // ---------- Plant drawing ----------
 function leaf(x, y, dir, size){
@@ -383,6 +393,9 @@ function render(){
   renderRemember(now, verse);
   $("reflCard").classList.toggle("done", !!t.r.trim());
   $("reflSaved").textContent = t.r.trim() ? "Saved for today" : "";
+  $("yvBtn").textContent = t.y ? "Reading done ✓" : "Mark today's reading done";
+  $("yvBtn").classList.toggle("on", !!t.y);
+  $("yvCard").classList.toggle("done", !!t.y);
 }
 
 // ---------- Actions ----------
@@ -403,12 +416,13 @@ function update(change){
     water();
     const st = Math.min(weekDates(new Date()).filter(d => engaged(days[d])).length, 7);
     toast(st === 1 ? "Your seed is planted 🌱" : `Watered! Your plant grew: ${STAGES[st][0]}`);
-  } else if(change.v || change.r || (change.p && change.p.some((x,i)=>x && !before.p[i]))){
+  } else if(change.v || change.y || change.r || (change.p && change.p.some((x,i)=>x && !before.p[i]))){
     water();
   }
 }
 
 $("verseBtn").addEventListener("click", () => { const t = days[ymd(new Date())]; update({ v: !(t && t.v) }); });
+$("yvBtn").addEventListener("click", () => { const t = days[ymd(new Date())]; update({ y: !(t && t.y) }); });
 $("prayers").addEventListener("click", e => {
   const b = e.target.closest(".prayer"); if(!b) return;
   const t = days[ymd(new Date())] || blank(ymd(new Date()));
@@ -462,9 +476,9 @@ function renderGarden(){
   $("gPrev").disabled = !fm || y < fm.y || (y === fm.y && m <= fm.m);
 
   const all = weeks.flat().map(k => days[k]).filter(Boolean);
-  const nDays = all.filter(engaged).length, nPrayers = all.reduce((a,x) => a + (x.p||[]).filter(Boolean).length, 0), nRefl = all.filter(x => (x.r||"").trim()).length;
+  const nDays = all.filter(engaged).length, nPrayers = all.reduce((a,x) => a + (x.p||[]).filter(Boolean).length, 0), nRefl = all.filter(x => (x.r||"").trim()).length, nYv = all.filter(x => x.y).length;
   const trees = weeks.filter(w => w.filter(k => engaged(days[k])).length === 7).length;
-  $("gStats").innerHTML = [[nDays,"days watered"],[nPrayers,"prayers"],[nRefl,"reflections"],[trees, trees === 1 ? "full tree" : "full trees"]].map(([n,l]) => `<div><b>${n}</b>${l}</div>`).join("");
+  $("gStats").innerHTML = [[nDays,"days watered"],[nPrayers,"prayers"],[nRefl,"reflections"],[nYv,"YouVersion readings"],[trees, trees === 1 ? "full tree" : "full trees"]].map(([n,l]) => `<div><b>${n}</b>${l}</div>`).join("");
 
   $("plots").innerHTML = weeks.map((w,i) => {
     const n = w.filter(k => engaged(days[k])).length;
@@ -486,7 +500,7 @@ function renderWeekDetail(){
     const x = days[k], [yy,mm,dd] = k.split("-").map(Number), dt = new Date(yy, mm-1, dd);
     const v = VERSES[dayNumber(dt) % VERSES.length];
     const np = (x.p||[]).filter(Boolean).length;
-    const did = [x.v ? "read the verse" : "", np ? np + (np === 1 ? " prayer" : " prayers") : ""].filter(Boolean).join(", ");
+    const did = [x.v ? "read the verse" : "", x.y ? "YouVersion reading" : "", np ? np + (np === 1 ? " prayer" : " prayers") : ""].filter(Boolean).join(", ");
     return `<div class="entry"><div class="when">${DAYNAMES[(dt.getDay()+6)%7]} ${dd} ${MONTHS[mm-1].slice(0,3)}${did ? " · " + did : ""}</div>
       <div class="vref">${esc(v[0])}: ${esc(v[3])}</div>${(x.r||"").trim() ? `<p>${esc(x.r)}</p>` : ""}</div>`;
   }).join("");
@@ -535,6 +549,7 @@ function buildStory(y, m){
 
   let h = `<h3>${name}'s story${isNow ? " so far" : ""}</h3>`;
   h += `<p>In ${name} you came back on <b>${ks.length} ${ks.length === 1 ? "day" : "days"}</b>, prayed <b>${nP} ${nP === 1 ? "time" : "times"}</b> and wrote <b>${refl.length} ${refl.length === 1 ? "reflection" : "reflections"}</b>.`
+     + (all.some(x => x.y) ? ` You also kept up your YouVersion reading on ${all.filter(x => x.y).length} ${all.filter(x => x.y).length === 1 ? "day" : "days"}.` : "")
      + (best > 1 ? ` Your longest run was ${best} days in a row.` : "")
      + (trees ? ` You grew ${trees} full ${trees === 1 ? "tree" : "trees"}.` : "") + `</p>`;
 
