@@ -112,8 +112,61 @@ body{padding-bottom:84px}
 .tab svg{width:24px;height:24px}
 .tab.on{color:var(--leaf);background:color-mix(in srgb,var(--leaf) 12%,transparent)}
 #toast{bottom:96px}
+
+/* ----- layout v2: top bar, plant scene, five tabs ----- */
+.topbar{background:var(--sky1);padding:14px 16px 6px}
+.topbar .top{align-items:center}
+.brand{color:inherit;text-decoration:none}
+.gear{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;color:var(--ink);border:2px solid color-mix(in srgb,var(--ink) 20%,transparent)}
+.gear svg{width:24px;height:24px}
+.scene{background:linear-gradient(180deg,var(--sky1),var(--sky2));padding:0 16px 12px}
+.scene .stage{margin-top:0}
+.status-box .date{margin-bottom:4px}
+.meter{height:10px;border-radius:99px;background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden;max-width:420px;margin:0 0 14px}
+.meter span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--sun),var(--leaf));border-radius:99px;transition:width .6s}
+body:not([data-view=home]) .scene .stage{grid-template-columns:minmax(0,1fr)}
+body:not([data-view=home]) #plant{max-height:30vh}
+body[data-view=home] #plant{max-height:36vh}
+body:not([data-view=home]) .status-box{text-align:center}
+body:not([data-view=home]) .status-box :is(.date,.sub,.meter,.week){display:none}
+body:not([data-view=home]) .status{font-size:20px}
+body[data-view=garden] .scene,body[data-view=settings] .scene{display:none}
+.view{padding-top:8px}
+.vh{font-size:26px;margin:4px 0 14px}
+.chips{display:grid;gap:12px}
+.chip{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;min-height:64px}
+.chip.done{border-color:var(--leaf)}
+.chip .ic{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--leaf) 14%,transparent);color:var(--leaf)}
+.chip .ic svg{width:22px;height:22px}
+.chip b{display:block;font-size:17px}
+.chip span{color:var(--soft);font-size:15px}
+.chip .go{margin-left:auto;color:var(--soft);font-size:22px}
+.day .dot{background:conic-gradient(var(--leaf) var(--f,0deg),transparent 0)}
+.day.full .dot{background:var(--leaf);border-color:var(--leaf)}
+.day.full .dot::after{content:"";width:30%;height:30%;border-radius:50%;background:#fff}
+.tabs{gap:2px;padding-left:4px;padding-right:4px}
+.tab{max-width:120px;font-size:12px;text-decoration:none;justify-content:center}
+.journal{margin-top:24px}
+.jentry{border-top:1px solid var(--line);padding:12px 0}
+.jentry .when{font-weight:700;font-size:14px;color:var(--leaf)}
+.jentry .vref{color:var(--soft);font-size:14px}
+.jentry p{margin:6px 0 0;white-space:pre-wrap}
+/* sunlight, blossoms */
+#rays line{opacity:0}
+#beam{opacity:0}
+.sunning #rays line{animation:ray 2.4s ease-in-out}
+.sunning #beam{animation:beam 2.4s ease-in-out}
+.sunning #sun{animation:sunpulse 2.4s ease-in-out;transform-origin:60px 60px}
+@keyframes ray{0%,100%{opacity:0}30%,70%{opacity:1}}
+@keyframes beam{0%,100%{opacity:0}35%,65%{opacity:.22}}
+@keyframes sunpulse{0%,100%{transform:scale(1)}40%{transform:scale(1.18)}}
+.spark{opacity:0;transform-box:fill-box;transform-origin:center}
+.blooming .spark{animation:spark 1.4s ease-out;animation-delay:var(--d)}
+@keyframes spark{0%{opacity:0;transform:scale(.2)}40%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.4) translateY(-10px)}}
+.blooming .bonusG>:last-child{animation:pop .9s ease-out;transform-box:fill-box;transform-origin:center}
+@keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.25)}100%{transform:scale(1)}}
 .note{color:var(--soft);font-size:14px;margin-top:20px}
-#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,120px);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-weight:700;transition:transform .35s;max-width:calc(100% - 32px);text-align:center;z-index:5}
+#toast{pointer-events:none;position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,120px);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-weight:700;transition:transform .35s;max-width:calc(100% - 32px);text-align:center;z-index:5}
 #toast.show{transform:translate(-50%,0)}
 
 /* rain animation when the plant is watered */
@@ -132,7 +185,7 @@ body{padding-bottom:84px}
 @keyframes drift{0%{transform:translate(0,-30px);opacity:0}20%{opacity:1}100%{transform:translate(-20px,40px);opacity:0}}
 #plant .fly{animation:fly 5s ease-in-out infinite}
 @keyframes fly{0%,100%{transform:translate(254px,160px)}50%{transform:translate(236px,130px) scale(.9,1)}}
-@media(prefers-reduced-motion:reduce){#plant .pb,#plant .drift,#plant .fly{animation:none}.watering #cloud,.watering .drop,.grow{animation:none}#toast{transition:none}}
+@media(prefers-reduced-motion:reduce){.sunning #rays line,.sunning #beam,.sunning #sun,.blooming .spark,.blooming .bonusG>:last-child{animation:none}#plant .pb,#plant .drift,#plant .fly{animation:none}.watering #cloud,.watering .drop,.grow{animation:none}#toast{transition:none}}
 </style>
 </head>
 <body>
@@ -146,52 +199,67 @@ body{padding-bottom:84px}
   <linearGradient id="gBud" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f07a98"/><stop offset="1" stop-color="#c13b62"/></linearGradient>
   <radialGradient id="gSun" cx=".5" cy=".5" r=".5"><stop offset=".55" stop-color="#f6c453"/><stop offset=".7" stop-color="#f6c453" stop-opacity=".35"/><stop offset="1" stop-color="#f6c453" stop-opacity="0"/></radialGradient>
 </defs></svg>
-<div id="viewToday">
-<header class="hero">
-  <div class="wrap">
-    <div class="top">
-      <div class="brand"><svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="44" r="33" fill="#d9e5c8"/><path d="M51 90 C49 70 52 50 48 22" fill="none" stroke="#3f6b45" stroke-width="3.2" stroke-linecap="round"/><path d="M48 40 C40 26 26 22 14 26 C20 40 36 44 48 40Z" fill="#7a9e63"/><path d="M49 28 C58 14 74 10 86 14 C80 30 62 34 49 28Z" fill="#4f7a4f"/><path d="M51 62 C60 52 74 50 84 54 C76 66 62 68 51 62Z" fill="#9bb980"/><path d="M22 91 Q50 84 78 91" fill="none" stroke="#a0855b" stroke-width="2.4" stroke-linecap="round"/></svg><div><h1>Selah Seed</h1><p class="tagline">Pause. Reflect. Grow.</p></div></div>
-      <div class="date" id="today"></div>
-    </div>
-    <div class="stage">
-      <svg id="plant" viewBox="0 0 320 300" role="img" aria-label="Your plant this week">
-        <g id="sun"><circle cx="60" cy="60" r="46" fill="url(#gSun)"/><circle cx="60" cy="60" r="24" style="fill:var(--sunc)"/></g>
-        <g id="plantArt"></g>
-        <g id="cloud" fill="#cfd8e3">
+<header class="topbar">
+  <div class="wrap top">
+    <a class="brand" href="#home" aria-label="Selah Seed home"><svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="44" r="33" fill="#d9e5c8"/><path d="M51 90 C49 70 52 50 48 22" fill="none" stroke="#3f6b45" stroke-width="3.2" stroke-linecap="round"/><path d="M48 40 C40 26 26 22 14 26 C20 40 36 44 48 40Z" fill="#7a9e63"/><path d="M49 28 C58 14 74 10 86 14 C80 30 62 34 49 28Z" fill="#4f7a4f"/><path d="M51 62 C60 52 74 50 84 54 C76 66 62 68 51 62Z" fill="#9bb980"/><path d="M22 91 Q50 84 78 91" fill="none" stroke="#a0855b" stroke-width="2.4" stroke-linecap="round"/></svg><div><h1>Selah Seed</h1><p class="tagline">Pause. Reflect. Grow.</p></div></a>
+    <a class="gear" href="#settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></a>
+  </div>
+</header>
+
+<section class="scene" id="scene">
+  <div class="wrap stage">
+    <svg id="plant" viewBox="0 0 320 300" role="img" aria-label="Your plant this week">
+      <g id="rays" stroke="#f6c453" stroke-width="3" stroke-linecap="round"><line x1="94" y1="60" x2="110" y2="60"/><line x1="89" y1="77" x2="103" y2="85"/><line x1="77" y1="89" x2="85" y2="103"/><line x1="60" y1="94" x2="60" y2="110"/><line x1="43" y1="89" x2="35" y2="103"/><line x1="31" y1="77" x2="17" y2="85"/><line x1="26" y1="60" x2="10" y2="60"/><line x1="31" y1="43" x2="17" y2="35"/><line x1="43" y1="31" x2="35" y2="17"/><line x1="60" y1="26" x2="60" y2="10"/><line x1="77" y1="31" x2="85" y2="17"/><line x1="89" y1="43" x2="103" y2="35"/></g>
+      <path id="beam" d="M60 60 L130 250 L200 250Z" fill="#f6c453"/>
+      <g id="sun"><circle cx="60" cy="60" r="46" fill="url(#gSun)"/><circle cx="60" cy="60" r="24" style="fill:var(--sunc)"/></g>
+      <g id="plantArt"></g>
+      <g id="cloud" fill="#cfd8e3">
           <circle cx="125" cy="52" r="24"/><circle cx="160" cy="40" r="32"/><circle cx="198" cy="50" r="26"/><circle cx="228" cy="58" r="18"/>
           <rect x="105" y="52" width="140" height="24" rx="12"/>
         </g>
         <g id="rain" stroke="#4aa3df" stroke-width="2.5" stroke-linecap="round"><line class="drop" style="--d:0.28s" x1="108" y1="72" x2="104" y2="86"/><line class="drop" style="--d:0.12s" x1="116" y1="72" x2="112" y2="86"/><line class="drop" style="--d:0.48s" x1="124" y1="72" x2="120" y2="86"/><line class="drop" style="--d:0.19s" x1="132" y1="72" x2="128" y2="86"/><line class="drop" style="--d:0.08s" x1="140" y1="72" x2="136" y2="86"/><line class="drop" style="--d:0.48s" x1="148" y1="72" x2="144" y2="86"/><line class="drop" style="--d:1.10s" x1="156" y1="72" x2="152" y2="86"/><line class="drop" style="--d:0.96s" x1="164" y1="72" x2="160" y2="86"/><line class="drop" style="--d:0.92s" x1="172" y1="72" x2="168" y2="86"/><line class="drop" style="--d:0.27s" x1="180" y1="72" x2="176" y2="86"/><line class="drop" style="--d:0.64s" x1="188" y1="72" x2="184" y2="86"/><line class="drop" style="--d:0.33s" x1="196" y1="72" x2="192" y2="86"/><line class="drop" style="--d:0.21s" x1="204" y1="72" x2="200" y2="86"/><line class="drop" style="--d:0.13s" x1="212" y1="72" x2="208" y2="86"/><line class="drop" style="--d:0.26s" x1="220" y1="72" x2="216" y2="86"/><line class="drop" style="--d:1.11s" x1="228" y1="72" x2="224" y2="86"/><line class="drop" style="--d:0.99s" x1="236" y1="72" x2="232" y2="86"/></g>
-      </svg>
-      <div>
-        <div class="status" id="stageName"></div>
-        <p class="sub" id="stageSub"></p>
-        <div class="week" id="week"></div>
-      </div>
+      <g id="sparkles" fill="#f6c453"><path class="spark" style="--d:0s" d="M120 120 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z"/><path class="spark" style="--d:0.15s" d="M205 100 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z"/><path class="spark" style="--d:0.3s" d="M150 80 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z"/><path class="spark" style="--d:0.45s" d="M230 160 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z"/><path class="spark" style="--d:0.2s" d="M100 170 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z"/><path class="spark" style="--d:0.35s" d="M185 140 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z"/></g>
+    </svg>
+    <div class="status-box">
+      <div class="date" id="today"></div>
+      <div class="status" id="stageName"></div>
+      <p class="sub" id="stageSub"></p>
+      <div class="meter" aria-hidden="true"><span id="meterFill"></span></div>
+      <div class="week" id="week"></div>
     </div>
   </div>
-</header>
+</section>
 
 <main class="wrap">
-  <div class="cards">
+  <section class="view" id="view-home">
+    <h2 class="vh">Today</h2>
+    <div class="chips" id="chips"></div>
+    <p class="note">Each day: read the scripture for sunlight, pray for water, and reflect to grow leaves and blossoms. Do all three to help your plant grow the most. Missing a day never hurts your plant.</p>
+  </section>
+
+  <section class="view" id="view-scripture" hidden>
     <section class="card" id="verseCard">
-      <div class="tag">Verse of the day</div>
+      <div class="tag">Scripture · gives sunlight</div>
       <blockquote id="verseText"></blockquote>
       <div class="ref" id="verseRef"></div>
       <div class="row">
-        <button class="btn" id="verseBtn">I've read it</button>
+        <button class="btn main" id="verseBtn">I've read it</button>
         <a id="yvLink" href="https://www.bible.com" target="_blank" rel="noopener">Open in YouVersion</a>
       </div>
     </section>
+  </section>
 
+  <section class="view" id="view-prayer" hidden>
     <section class="card" id="prayerCard">
-      <div class="tag">Prayer</div>
+      <div class="tag">Prayer · gives water</div>
       <h2 id="prayerCount">Pray up to 3 times today</h2>
       <div class="prayers" id="prayers"></div>
     </section>
+  </section>
 
+  <section class="view" id="view-reflection" hidden>
     <section class="card" id="reflCard">
-      <div class="tag">Reflection</div>
+      <div class="tag">Reflection · grows leaves and blossoms</div>
       <div class="remember" id="remember" hidden></div>
       <label class="q" for="refl" id="reflQ"></label>
       <textarea id="refl" placeholder="Write a few honest lines…"></textarea>
@@ -200,8 +268,13 @@ body{padding-bottom:84px}
         <span class="saved" id="reflSaved"></span>
       </div>
     </section>
+    <section class="journal">
+      <h2>Journal</h2>
+      <div id="journal"></div>
+    </section>
+  </section>
 
-  </div>
+  <section class="view" id="view-garden" hidden>
   <section class="garden" id="garden" aria-labelledby="gardenTitle">
     <div class="ghead">
       <button class="nav" id="gPrev" aria-label="Previous month">‹</button>
@@ -214,14 +287,11 @@ body{padding-bottom:84px}
     <div class="row" style="justify-content:center;margin-top:16px"><button class="btn main" id="storyBtn">Read this month's story</button></div>
     <article class="weekdetail story" id="story" hidden></article>
   </section>
+  </section>
 
-</main>
-</div>
-
-<div id="viewSettings" hidden>
-<header class="hero slim"><div class="wrap"><div class="top"><div class="brand"><svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="44" r="33" fill="#d9e5c8"/><path d="M51 90 C49 70 52 50 48 22" fill="none" stroke="#3f6b45" stroke-width="3.2" stroke-linecap="round"/><path d="M48 40 C40 26 26 22 14 26 C20 40 36 44 48 40Z" fill="#7a9e63"/><path d="M49 28 C58 14 74 10 86 14 C80 30 62 34 49 28Z" fill="#4f7a4f"/><path d="M51 62 C60 52 74 50 84 54 C76 66 62 68 51 62Z" fill="#9bb980"/><path d="M22 91 Q50 84 78 91" fill="none" stroke="#a0855b" stroke-width="2.4" stroke-linecap="round"/></svg><div><h1>Settings</h1><p class="tagline">Pause. Reflect. Grow.</p></div></div></div></div></header>
-<main class="wrap">
-  <section class="card remind" id="remindCard">
+  <section class="view" id="view-settings" hidden>
+    <h2 class="vh">Settings</h2>
+    <section class="card remind" id="remindCard">
     <div class="tag">Daily reminders</div>
     <h2>Prayer reminders at about 6:15 AM, 12:15 PM and 8:15 PM</h2>
     <p id="remindStatus" class="sub" style="margin:0">Get a gentle nudge on this phone three times a day.</p>
@@ -253,12 +323,16 @@ body{padding-bottom:84px}
       <button class="btn" id="setSound" aria-pressed="true">On</button></div>
   </section>
   <p class="note" id="syncNote">Your check-ins are saved privately on this device.</p>
+
+  </section>
 </main>
-</div>
 
 <nav class="tabs" aria-label="Sections">
-  <button class="tab on" data-view="viewToday" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-9M12 12C10 7 6 6 3 7c1 4 5 6 9 5zM12 10c2-5 6-6 9-5-1 4-5 6-9 5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Today</button>
-  <button class="tab" data-view="viewSettings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Settings</button>
+  <a class="tab" href="#home" data-v="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Home</a>
+  <a class="tab" href="#scripture" data-v="scripture"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1z M12 6v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Scripture</a>
+  <a class="tab" href="#prayer" data-v="prayer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Prayer</a>
+  <a class="tab" href="#reflection" data-v="reflection"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14zM5 19l7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Reflection</a>
+  <a class="tab" href="#garden" data-v="garden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-9M12 12C10 7 6 6 3 7c1 4 5 6 9 5zM12 10c2-5 6-6 9-5-1 4-5 6-9 5zM3 21h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>My Garden</a>
 </nav>
 <div id="toast" role="status" aria-live="polite"></div>
 
@@ -325,8 +399,8 @@ const PRAYERS = [
  ["Evening","Look back on the day. Confess, rest, and say thank you."]
 ];
 const STAGES = [
- ["Ready soil","Do any check-in today to plant this week's seed."],
- ["Seed planted","Your seed is in the ground. Come back tomorrow to water it."],
+ ["Ready soil","Nothing was planted this week."],
+ ["Seed planted","A fresh seed for this week. Give it sunlight, water and leaves."],
  ["First sprout","A tiny sprout has broken through."],
  ["Seedling","Its first real leaves are out."],
  ["Young plant","It's standing taller and stronger."],
@@ -441,7 +515,22 @@ function ground(){
   [[44,254,1],[58,260,-1],[262,256,1],[276,250,-1]].forEach(([x,y,d]) => s += `<path d="M${x} ${y} q${-3*d} -12 ${-7*d} -16 M${x} ${y} q${1*d} -14 ${2*d} -19 M${x} ${y} q${4*d} -10 ${9*d} -13" stroke="#4f9a5c" stroke-width="2" fill="none" stroke-linecap="round"/>`);
   return s;
 }
-function plantSVG(stage){
+// Extra leaves (or blossoms on a flowering plant) for each reflection written this week.
+function bonusSVG(stage, n){
+  let g = "";
+  if(n && stage === 7){
+    const pos = [[132,100],[186,84],[214,132],[108,140],[160,66],[230,118],[146,132]];
+    for(let i=0;i<Math.min(n,7);i++) g += `<g>${flower(pos[i][0], pos[i][1], 10, true, i*23)}</g>`;
+  } else if(n && stage >= 2){
+    const h = [0,0,30,58,90,116,130][stage];
+    for(let i=0;i<Math.min(n,7);i++){
+      const side = i % 2 ? 1 : -1, y = 240 - h*(0.3 + 0.55*((i*0.41) % 1));
+      g += `<g>${stage >= 5 ? flower(160 + side*(16 + (i%3)*7), y, 7, true, i*30) : leaf(160, y, side, 10 + stage*2.5, 34 + i*6)}</g>`;
+    }
+  }
+  return `<g class="bonusG">${g}</g>`;
+}
+function plantSVG(stage, bonus = 0){
   let s = "";
   if(stage === 0){
     s += `<path d="M140 240 q20 -9 40 0" fill="none" stroke="#5a3519" stroke-width="2" stroke-dasharray="2 4" opacity=".6"/>`;
@@ -483,12 +572,29 @@ function plantSVG(stage){
     s += `<g class="drift">${[[96,200],[226,186],[250,226]].map(([x,y]) => `<ellipse cx="${x}" cy="${y}" rx="3.5" ry="5.5" fill="url(#gPetal)" transform="rotate(30 ${x} ${y})"/>`).join("")}</g>
       <g class="fly" transform="translate(254 160)"><path d="M0 0 C-10 -14 -20 -4 -12 4 C-18 10 -6 16 0 4 C6 16 18 10 12 4 C20 -4 10 -14 0 0Z" fill="#f3b23c"/><path d="M0 -4 v12" stroke="#5a3519" stroke-width="2"/></g>`;
   }
-  return ground() + `<g class="pb">${s}</g>`;
+  return ground() + `<g class="pb">${s}${bonusSVG(stage, bonus)}</g>`;
 }
+
+// ---------- Growth ----------
+// Scripture gives sunlight, prayer gives water, a reflection grows a leaf or blossom.
+// Each day is worth up to 1 point (a third for each of the three). Points never go down.
+const didScripture = x => !!x && !!(x.v || x.y);
+const didPray = x => !!x && (x.p||[]).some(Boolean);
+const didReflect = x => !!x && !!(x.r||"").trim();
+const dayScore = x => (didScripture(x) + didPray(x) + didReflect(x)) / 3;
+const STAGE_AT = [0, 0, 0.01, 1.5, 2.75, 4, 5.25, 6.5]; // weekly points needed for each stage
+function weekGrowth(w, current){
+  const pts = w.reduce((a,k) => a + dayScore(days[k]), 0);
+  let stage = pts > 0 || current ? 1 : 0;
+  for(let i=2;i<=7;i++) if(pts >= STAGE_AT[i] - 1e-9) stage = i;
+  return { pts, stage, bonus: w.filter(k => didReflect(days[k])).length };
+}
+const fmtPts = n => { let w = Math.floor(n + 1e-9), r = Math.round((n - w) * 3); if(r === 3){ w++; r = 0; } return (w || !r ? w : "") + (r === 1 ? "⅓" : r === 2 ? "⅔" : ""); };
 
 // ---------- Render ----------
 const $ = id => document.getElementById(id);
-let lastStage = -1;
+let lastStage = -1, lastKey = null;
+const ICONS = Object.fromEntries([...document.querySelectorAll(".tab")].map(t => [t.dataset.v, t.querySelector("svg").outerHTML]));
 
 function render(){
   const now = new Date(), today = ymd(now), wk = weekDates(now);
@@ -497,21 +603,30 @@ function render(){
 
   $("today").textContent = now.toLocaleDateString(undefined, { weekday:"long", day:"numeric", month:"long" });
 
-  // Plant: one growth stage for each day this week (Mon-Sun) with any check-in
-  const watered = wk.filter(d => engaged(days[d])).length;
-  const stage = Math.min(watered, 7);
-  if(stage !== lastStage){
+  // Plant and weekly growth
+  const g = weekGrowth(wk, true), key = g.stage + "/" + g.bonus;
+  if(key !== lastKey){
     const art = $("plantArt");
-    art.innerHTML = plantSVG(stage);
-    if(lastStage !== -1){ art.classList.remove("grow"); void art.getBBox(); art.classList.add("grow"); }
-    lastStage = stage;
+    art.innerHTML = plantSVG(g.stage, g.bonus);
+    if(lastStage !== -1 && g.stage !== lastStage){ art.classList.remove("grow"); void art.getBBox(); art.classList.add("grow"); }
+    lastKey = key; lastStage = g.stage;
   }
-  $("stageName").textContent = STAGES[stage][0];
-  $("stageSub").textContent = STAGES[stage][1] + (stage ? ` ${watered} of 7 days watered this week.` : "");
+  $("stageName").textContent = STAGES[g.stage][0];
+  $("stageSub").textContent = STAGES[g.stage][1] + ` Growth this week: ${fmtPts(g.pts)} of 7.`;
+  $("meterFill").style.width = (g.pts / 7 * 100).toFixed(1) + "%";
   $("week").innerHTML = wk.map((d,i) => {
-    const cls = ["day", engaged(days[d]) ? "done" : "", d === today ? "today" : "", d > today ? "future" : ""].join(" ");
-    return `<div class="${cls}">${DAYNAMES[i]}<div class="dot"></div></div>`;
+    const f = dayScore(days[d]);
+    const cls = ["day", f >= 1 ? "full" : "", d === today ? "today" : "", d > today ? "future" : ""].join(" ");
+    return `<div class="${cls}" title="${Math.round(f*3)} of 3">${DAYNAMES[i]}<div class="dot" style="--f:${f*360}deg"></div></div>`;
   }).join("");
+
+  // Home: today's three activities
+  const np0 = t.p.filter(Boolean).length;
+  const chip = (href, icon, name, done, text) => `<a class="chip ${done ? "done" : ""}" href="${href}"><span class="ic">${icon}</span><div><b>${name}</b><span>${text}</span></div><span class="go">›</span></a>`;
+  $("chips").innerHTML =
+    chip("#scripture", ICONS.scripture, "Scripture", didScripture(t), didScripture(t) ? "Read today. Sunlight given ✓" : "Read today's verse to give sunlight") +
+    chip("#prayer", ICONS.prayer, "Prayer", np0 > 0, np0 ? `${np0} of 3 prayers. Watered ✓` : "Pray to water your plant") +
+    chip("#reflection", ICONS.reflection, "Reflection", didReflect(t), didReflect(t) ? "Written today. A new " + (g.stage >= 5 ? "blossom" : "leaf") + " ✓" : "Reflect to grow a leaf or blossom");
 
   // Verse
   const vi = dayNumber(now) % VERSES.length;
@@ -541,22 +656,30 @@ let toastTimer;
 function toast(msg){ const el = $("toast"); el.textContent = msg; el.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 3200); }
 function water(){ const svg = $("plant"); svg.classList.remove("watering"); void svg.getBBox(); svg.classList.add("watering"); }
 
+function sunlight(){ const svg = $("plant"); svg.classList.remove("sunning"); void svg.getBBox(); svg.classList.add("sunning"); }
+function bloom(){ const svg = $("plant"); svg.classList.remove("blooming"); void svg.getBBox(); svg.classList.add("blooming"); }
+
 function update(change){
-  const today = ymd(new Date());
+  const today = ymd(new Date()), wk = weekDates(new Date());
   const before = days[today] || blank(today);
-  const wasEngaged = engaged(before);
+  const prev = weekGrowth(wk, true);
   const next = { ...before, p:[...before.p], ...change, d:today, t:Date.now() };
   days[today] = next;
   saveLocal();
   render();
   if(typeof renderGarden === "function") renderGarden();
-  if(!wasEngaged && engaged(next)){
-    water(); playRain(); playChime();
-    const st = Math.min(weekDates(new Date()).filter(d => engaged(days[d])).length, 7);
-    toast(st === 1 ? "Your seed is planted 🌱" : `Watered! Your plant grew: ${STAGES[st][0]}`);
-  } else if(change.v || change.y || change.r || (change.p && change.p.some((x,i)=>x && !before.p[i]))){
-    water(); playRain();
+  if(typeof renderJournal === "function") renderJournal();
+  const g = weekGrowth(wk, true);
+  let msg = "";
+  if(change.v && !before.v){ sunlight(); playTick(); msg = "Sunlight for your plant"; }
+  if(change.p && change.p.some((x,i) => x && !before.p[i])){ water(); playRain(); msg = "Your plant is watered"; }
+  if("r" in change && change.r.trim() && change.r.trim() !== (before.r||"").trim()){
+    bloom(); playTick();
+    msg = didReflect(before) ? "Reflection updated" : (g.stage >= 5 ? "A new blossom opened" : "A new leaf grew");
   }
+  if(dayScore(next) >= 1 && dayScore(before) < 1) msg = "All three done today. Your plant is thriving";
+  if(g.stage > prev.stage){ playChime(); msg = `Your plant grew: ${STAGES[g.stage][0]}`; }
+  if(msg) toast(msg);
 }
 
 $("verseBtn").addEventListener("click", () => { const t = days[ymd(new Date())]; update({ v: !(t && t.v) }); });
@@ -570,7 +693,6 @@ $("reflBtn").addEventListener("click", () => {
   const r = $("refl").value.trim();
   if(!r){ toast("Write a line or two first"); $("refl").focus(); return; }
   update({ r });
-  toast("Reflection saved");
 });
 document.addEventListener("visibilitychange", () => { if(!document.hidden) { render(); fillReflection(); } });
 
@@ -614,39 +736,19 @@ function renderGarden(){
 
   const all = weeks.flat().map(k => days[k]).filter(Boolean);
   const nDays = all.filter(engaged).length, nPrayers = all.reduce((a,x) => a + (x.p||[]).filter(Boolean).length, 0), nRefl = all.filter(x => (x.r||"").trim()).length;
-  const trees = weeks.filter(w => w.filter(k => engaged(days[k])).length === 7).length;
-  $("gStats").innerHTML = [[nDays,"days watered"],[nPrayers,"prayers"],[nRefl,"reflections"],[trees, trees === 1 ? "full tree" : "full trees"]].map(([n,l]) => `<div><b>${n}</b>${l}</div>`).join("");
+  const trees = weeks.filter(w => weekGrowth(w, false).stage === 7).length, nFull = all.filter(x => dayScore(x) >= 1).length;
+  $("gStats").innerHTML = [[nFull,"full days"],[nDays,"days with growth"],[nPrayers,"prayers"],[nRefl,"reflections"],[trees, trees === 1 ? "full tree" : "full trees"]].map(([n,l]) => `<div><b>${n}</b>${l}</div>`).join("");
 
   $("plots").innerHTML = weeks.map((w,i) => {
-    const n = w.filter(k => engaged(days[k])).length;
-    const current = w.includes(today), future = w[0] > today;
-    const label = current ? "Growing now" : future ? "Still to come" : n === 0 ? "Not planted" : STAGES[n][0];
+    const current = w.includes(today), future = w[0] > today, gw = weekGrowth(w, current), n = gw.pts > 0 ? 1 : 0;
+    const label = current ? "Growing now" : future ? "Still to come" : n === 0 ? "Not planted" : STAGES[gw.stage][0];
     return `<button class="plot ${n ? "" : "empty"} ${gSel === w[0] ? "sel" : ""}" data-w="${w[0]}" ${n ? "" : "disabled"} aria-label="Week of ${shortDate(w[0])}: ${label}">
-      <svg viewBox="0 30 320 250" aria-hidden="true">${plantSVG(n)}</svg>
-      <b>${shortDate(w[0])} to ${shortDate(w[6])}</b><span>${label}${n ? " · " + n + "/7" : ""}</span></button>`;
+      <svg viewBox="0 30 320 250" aria-hidden="true">${plantSVG(gw.stage, gw.bonus)}</svg>
+      <b>${shortDate(w[0])} to ${shortDate(w[6])}</b><span>${label}${n ? " · " + fmtPts(gw.pts) + "/7" : ""}</span></button>`;
   }).join("");
   renderWeekDetail();
   if(typeof renderStory === "function" && $("storyBtn")) renderStory();
 
-function renderSettings(){
-  $("setTheme").value = settings.theme;
-  $("setVer").value = settings.ver; $("setYv").value = settings.yv;
-  $("setSound").textContent = settings.sound ? "On" : "Off";
-  $("setSound").classList.toggle("on", settings.sound); $("setSound").setAttribute("aria-pressed", settings.sound);
-}
-$("setTheme").addEventListener("change", e => { settings.theme = e.target.value; saveSettings(); applyTheme(); });
-$("setVer").addEventListener("change", e => { settings.ver = e.target.value; saveSettings(); render(); renderStory(); });
-$("setYv").addEventListener("change", e => { settings.yv = e.target.value; saveSettings(); render(); renderStory(); });
-$("setSound").addEventListener("click", () => { settings.sound = !settings.sound; saveSettings(); renderSettings(); if(settings.sound) playChime(); });
-renderSettings();
-
-// ---------- Tabs ----------
-document.querySelector(".tabs").addEventListener("click", e => {
-  const t = e.target.closest(".tab"); if(!t) return;
-  document.querySelectorAll(".tab").forEach(b => { const on = b === t; b.classList.toggle("on", on); on ? b.setAttribute("aria-current","page") : b.removeAttribute("aria-current"); });
-  ["viewToday","viewSettings"].forEach(id => $(id).hidden = id !== t.dataset.view);
-  scrollTo(0, 0);
-});
 }
 function renderWeekDetail(){
   const box = $("weekDetail");
@@ -701,7 +803,7 @@ function buildStory(y, m){
   const nP = all.reduce((a,x) => a + (x.p||[]).filter(Boolean).length, 0), refl = ks.filter(k => (days[k].r||"").trim());
   let run = 0, best = 0, prev = null;
   ks.forEach(k => { const d = parseKey(k); run = prev && (d - prev) / 864e5 < 1.5 ? run + 1 : 1; best = Math.max(best, run); prev = d; });
-  const trees = monthWeeks(y, m).filter(w => w.filter(k => engaged(days[k])).length === 7).length;
+  const trees = monthWeeks(y, m).filter(w => weekGrowth(w, false).stage === 7).length;
   const isNow = (() => { const n = new Date(); return n.getFullYear() === y && n.getMonth() === m; })();
 
   let h = `<h3>${name}'s story${isNow ? " so far" : ""}</h3>`;
@@ -831,6 +933,40 @@ $("remindCopy").addEventListener("click", async () => {
   catch(e) { t.select(); document.execCommand && document.execCommand("copy"); $("copyMsg").textContent = "Copied (or long-press the box to copy)"; }
 });
 initReminders();
+
+function renderSettings(){
+  $("setTheme").value = settings.theme;
+  $("setVer").value = settings.ver; $("setYv").value = settings.yv;
+  $("setSound").textContent = settings.sound ? "On" : "Off";
+  $("setSound").classList.toggle("on", settings.sound); $("setSound").setAttribute("aria-pressed", settings.sound);
+}
+$("setTheme").addEventListener("change", e => { settings.theme = e.target.value; saveSettings(); applyTheme(); });
+$("setVer").addEventListener("change", e => { settings.ver = e.target.value; saveSettings(); render(); renderStory(); });
+$("setYv").addEventListener("change", e => { settings.yv = e.target.value; saveSettings(); render(); renderStory(); });
+$("setSound").addEventListener("click", () => { settings.sound = !settings.sound; saveSettings(); renderSettings(); if(settings.sound) playChime(); });
+renderSettings();
+
+// ---------- Navigation (Home, Scripture, Prayer, Reflection, My Garden, Settings) ----------
+const VIEWS = ["home","scripture","prayer","reflection","garden","settings"];
+function route(){
+  let v = (location.hash || "#home").slice(1);
+  if(!VIEWS.includes(v)) v = "home";
+  document.body.dataset.view = v;
+  VIEWS.forEach(x => $("view-" + x).hidden = x !== v);
+  document.querySelectorAll(".tab").forEach(t => { const on = t.dataset.v === v; t.classList.toggle("on", on); on ? t.setAttribute("aria-current","page") : t.removeAttribute("aria-current"); });
+  scrollTo(0, 0);
+}
+addEventListener("hashchange", route);
+route();
+
+// ---------- Journal ----------
+function renderJournal(){
+  const ks = Object.keys(days).filter(k => didReflect(days[k])).sort().reverse().slice(0, 120);
+  $("journal").innerHTML = ks.length ? ks.map(k => { const v = VERSES[verseFor(k)]; return `<div class="jentry"><div class="when">${esc(longDate(k))} ${parseKey(k).getFullYear()}</div><div class="vref">${esc(v[0])}: ${esc(v[3])}</div><p>${esc(days[k].r)}</p></div>`; }).join("")
+    : `<p class="sub">Your saved reflections will gather here.</p>`;
+}
+renderJournal();
+
 }
 </script>
 </body>

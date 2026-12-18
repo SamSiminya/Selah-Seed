@@ -1,6 +1,6 @@
 // Selah Seed service worker: keeps the app working offline.
 // Bump VERSION whenever app files change so phones pick up the new version.
-const VERSION = "selah-seed-v11";
+const VERSION = "selah-seed-v12";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
@@ -32,13 +32,14 @@ self.addEventListener("push", e => {
     icon: "icons/icon-192.png",
     badge: "icons/icon-192.png",
     tag: d.tag || "selah-reminder",
-    data: { url: "./" }
+    data: { url: (d.tag || "").includes("evening") ? "./#reflection" : "./#prayer" }
   }));
 });
 self.addEventListener("notificationclick", e => {
   e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || "./", self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
-    for (const c of list) if ("focus" in c) return c.focus();
-    return self.clients.openWindow("./");
+    for (const c of list) if ("focus" in c) return (c.navigate ? c.navigate(url).catch(() => c) : Promise.resolve(c)).then(w => (w || c).focus());
+    return self.clients.openWindow(url);
   }));
 });
