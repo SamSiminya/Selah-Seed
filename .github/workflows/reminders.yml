@@ -28,5 +28,6 @@ jobs:
       - run: node send.mjs
         working-directory: reminders
         env:
+          SELAH_VAPID_PRIVATE: ${{ secrets.SELAH_VAPID_PRIVATE }}
           SELAH_PUSH: ${{ secrets.SELAH_PUSH }}
           SLOT: ${{ inputs.slot || 'auto' }}

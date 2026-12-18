@@ -349,16 +349,6 @@ body:not([data-view=home]) .status-box .gentle{display:none}
       <button class="btn main" id="remindOn">Turn on reminders</button>
       <button class="btn" id="remindTest" hidden>Show a sample</button>
     </div>
-    <div id="remindSetup" hidden>
-      <p class="q" style="margin:0">One-time setup (about a minute):</p>
-      <ol>
-        <li>Tap <b>Copy setup code</b>.</li>
-        <li>Open <a href="https://github.com/SamSiminya/Selah-Seed/settings/secrets/actions/new" target="_blank" rel="noopener">your GitHub secret settings</a>.</li>
-        <li>Name it <b>SELAH_PUSH</b>, paste the code into <b>Secret</b>, and tap <b>Add secret</b>.</li>
-      </ol>
-      <div class="row"><button class="btn main" id="remindCopy">Copy setup code</button><span class="saved" id="copyMsg"></span></div>
-      <textarea id="pushCode" readonly aria-label="Setup code" style="min-height:70px;font-size:13px"></textarea>
-    </div>
   </section>
 
   <section class="card remind" id="settingsCard">
@@ -1008,33 +998,38 @@ renderStory();
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 
 // ---------- Reminders (Web Push, sent by a scheduled GitHub Action) ----------
-// The phone makes its own sending keys (VAPID) and subscribes. The setup code holds the
-// subscription and keys; it lives only on this phone and in the GitHub secret SELAH_PUSH.
-const PUSHKEY = "selahseed.push.v1";
+// Each phone that turns reminders on is added to a shared sign-up list (Supabase).
+// The app can only add to the list; only the reminder sender can read it.
+const PUSH = {
+  publicKey: "BBGlKG612yNcmkLkqhNjClCfUWSQ0ucRrJJmR-_n21wm_uCvgr8kYN7zfHVvO08g0n_Mnpmj6qjrfJuvQcm_xFs",
+  supabaseUrl: "",      // filled in once the sign-up list exists
+  supabaseAnonKey: ""   // public "anon" key: it can only add a phone to the list
+};
 const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const unb64u = s => Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/") + "===".slice((s.length+3)%4)), c => c.charCodeAt(0));
 const pushSupported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+const REGKEY = "selahseed.pushreg.v2";
 
-async function vapidKeys(){
-  let saved = null; try { saved = JSON.parse(localStorage.getItem(PUSHKEY) || "null"); } catch(e) {}
-  if(saved && saved.pub && saved.priv) return saved;
-  const kp = await crypto.subtle.generateKey({ name:"ECDSA", namedCurve:"P-256" }, true, ["sign","verify"]);
-  const pub = b64u(await crypto.subtle.exportKey("raw", kp.publicKey));
-  const priv = (await crypto.subtle.exportKey("jwk", kp.privateKey)).d;
-  const keys = { pub, priv };
-  try { localStorage.setItem(PUSHKEY, JSON.stringify(keys)); } catch(e) {}
-  return keys;
-}
-async function showSetup(sub, keys){
-  $("pushCode").value = JSON.stringify({ subscription: sub.toJSON(), publicKey: keys.pub, privateKey: keys.priv });
-  $("remindSetup").hidden = false;
+function remindersOn(){
   $("remindTest").hidden = false;
   $("remindOn").textContent = "Reminders on ✓";
   $("remindOn").classList.remove("main"); $("remindOn").classList.add("on");
-  $("remindStatus").textContent = "Reminders are switched on for this phone. If you haven't done the setup below yet, do it once.";
+  $("remindStatus").textContent = "Reminders are on for this phone.";
 }
+async function register(sub){
+  if(!PUSH.supabaseUrl) throw new Error("Reminders are still being set up. Please try again soon.");
+  const res = await fetch(PUSH.supabaseUrl + "/rest/v1/push_subs", {
+    method: "POST",
+    headers: { apikey: PUSH.supabaseAnonKey, Authorization: "Bearer " + PUSH.supabaseAnonKey, "Content-Type": "application/json", Prefer: "return=minimal" },
+    body: JSON.stringify({ endpoint: sub.endpoint, sub: sub.toJSON() })
+  });
+  if(!res.ok && res.status !== 409) throw new Error("Couldn't reach the reminder list (" + res.status + ").");
+  try { localStorage.setItem(REGKEY, sub.endpoint); } catch(e) {}
+}
+// A subscription made with an older key (the first test version) must be replaced.
+const sameKey = sub => { try { return b64u(sub.options.applicationServerKey) === PUSH.publicKey; } catch(e) { return false; } };
 async function initReminders(){
   if(!pushSupported){
     $("remindOn").disabled = true;
@@ -1046,8 +1041,11 @@ async function initReminders(){
   try {
     const reg = await navigator.serviceWorker.ready;
     const sub = await reg.pushManager.getSubscription();
-    let saved = null; try { saved = JSON.parse(localStorage.getItem(PUSHKEY) || "null"); } catch(e) {}
-    if(sub && saved && Notification.permission === "granted") showSetup(sub, saved);
+    let saved = null; try { saved = localStorage.getItem(REGKEY); } catch(e) {}
+    if(sub && sameKey(sub) && Notification.permission === "granted"){
+      if(saved !== sub.endpoint) await register(sub).catch(() => {}); // the phone's address can change
+      if(localStorage.getItem(REGKEY) === sub.endpoint) remindersOn();
+    }
   } catch(e) {}
 }
 $("remindOn").addEventListener("click", async () => {
@@ -1055,10 +1053,12 @@ $("remindOn").addEventListener("click", async () => {
     const perm = await Notification.requestPermission();
     if(perm !== "granted"){ $("remindStatus").textContent = "Notifications are blocked. Allow them for this site in your phone's settings, then try again."; return; }
     const reg = await navigator.serviceWorker.ready;
-    const keys = await vapidKeys();
     let sub = await reg.pushManager.getSubscription();
-    if(!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey: unb64u(keys.pub) });
-    showSetup(sub, keys);
+    if(sub && !sameKey(sub)){ await sub.unsubscribe(); sub = null; }
+    if(!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey: unb64u(PUSH.publicKey) });
+    await register(sub);
+    remindersOn();
+    toast("Reminders are on");
   } catch(e) {
     $("remindStatus").textContent = "Couldn't switch on reminders: " + (e && e.message || e);
   }
@@ -1066,11 +1066,6 @@ $("remindOn").addEventListener("click", async () => {
 $("remindTest").addEventListener("click", async () => {
   const reg = await navigator.serviceWorker.ready;
   reg.showNotification("Selah Seed", { body:"Pause. Take a moment to pray. Your seed is waiting to be watered.", icon:"icons/icon-192.png", badge:"icons/icon-192.png", tag:"sample" });
-});
-$("remindCopy").addEventListener("click", async () => {
-  const t = $("pushCode");
-  try { await navigator.clipboard.writeText(t.value); $("copyMsg").textContent = "Copied"; }
-  catch(e) { t.select(); document.execCommand && document.execCommand("copy"); $("copyMsg").textContent = "Copied (or long-press the box to copy)"; }
 });
 initReminders();
 
