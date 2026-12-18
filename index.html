@@ -166,6 +166,7 @@ body[data-view=garden] .scene,body[data-view=settings] .scene{display:none}
 @keyframes spark{0%{opacity:0;transform:scale(.2)}40%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.4) translateY(-10px)}}
 .blooming .bonusG>:last-child{animation:pop .9s ease-out;transform-box:fill-box;transform-origin:center}
 @keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.25)}100%{transform:scale(1)}}
+.gline{text-align:center;color:var(--soft);margin:8px 0 4px;font-style:italic}
 .note{color:var(--soft);font-size:14px;margin-top:20px}
 #toast{pointer-events:none;position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,120px);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-weight:700;transition:transform .35s;max-width:calc(100% - 32px);text-align:center;z-index:5}
 #toast.show{transform:translate(-50%,0)}
@@ -225,7 +226,6 @@ body[data-view=garden] .scene,body[data-view=settings] .scene{display:none}
       <div class="date" id="today"></div>
       <div class="status" id="stageName"></div>
       <p class="sub" id="stageSub"></p>
-      <div class="meter" aria-hidden="true"><span id="meterFill"></span></div>
       <div class="week" id="week"></div>
     </div>
   </div>
@@ -282,7 +282,7 @@ body[data-view=garden] .scene,body[data-view=settings] .scene{display:none}
       <h2 id="gardenTitle">Your garden</h2>
       <button class="nav" id="gNext" aria-label="Next month">›</button>
     </div>
-    <div class="gstats" id="gStats"></div>
+    <p class="gline" id="gLine"></p>
     <div class="plots" id="plots"></div>
     <div class="weekdetail" id="weekDetail" hidden></div>
     <div class="row" style="justify-content:center;margin-top:16px"><button class="btn main" id="storyBtn">Read this month's story</button></div>
@@ -682,8 +682,7 @@ function render(){
     lastKey = key; lastStage = g.stage;
   }
   $("stageName").textContent = STAGES[g.stage][0];
-  $("stageSub").textContent = STAGES[g.stage][1] + ` Growth this week: ${fmtPts(g.pts)} of 7.`;
-  $("meterFill").style.width = (g.pts / 7 * 100).toFixed(1) + "%";
+  $("stageSub").textContent = STAGES[g.stage][1];
   $("week").innerHTML = wk.map((d,i) => {
     const f = dayScore(days[d]);
     const cls = ["day", f >= 1 ? "full" : "", d === today ? "today" : "", d > today ? "future" : ""].join(" ");
@@ -807,14 +806,18 @@ function renderGarden(){
   const all = weeks.flat().map(k => days[k]).filter(Boolean);
   const nDays = all.filter(engaged).length, nPrayers = all.reduce((a,x) => a + (x.p||[]).filter(Boolean).length, 0), nRefl = all.filter(x => (x.r||"").trim()).length;
   const trees = weeks.filter(w => weekGrowth(w, false).stage === 7).length, nFull = all.filter(x => dayScore(x) >= 1).length;
-  $("gStats").innerHTML = [[nFull,"full days"],[nDays,"days with growth"],[nPrayers,"prayers"],[nRefl,"reflections"],[trees, trees === 1 ? "full tree" : "full trees"]].map(([n,l]) => `<div><b>${n}</b>${l}</div>`).join("");
+  // Describe the month in words; the garden itself shows the progress.
+  const grown = weeks.filter(w => weekGrowth(w, w.includes(today)).pts > 0).length;
+  $("gLine").textContent = !grown ? "Your garden is waiting for its first seed."
+    : trees ? (trees === 1 ? "A blossoming tree stands in your garden this month." : "Blossoming trees fill your garden this month.")
+    : grown === 1 ? "One plant is growing in your garden this month." : "Your garden is filling with green this month.";
 
   $("plots").innerHTML = weeks.map((w,i) => {
     const current = w.includes(today), future = w[0] > today, gw = weekGrowth(w, current), n = gw.pts > 0 ? 1 : 0;
     const label = current ? "Growing now" : future ? "Still to come" : n === 0 ? "Not planted" : STAGES[gw.stage][0];
     return `<button class="plot ${n ? "" : "empty"} ${gSel === w[0] ? "sel" : ""}" data-w="${w[0]}" ${n ? "" : "disabled"} aria-label="Week of ${shortDate(w[0])}: ${label}">
       <svg viewBox="0 30 320 250" aria-hidden="true">${plantSVG(gw.stage, gw.bonus)}</svg>
-      <b>${shortDate(w[0])} to ${shortDate(w[6])}</b><span>${label}${n ? " · " + fmtPts(gw.pts) + "/7" : ""}</span></button>`;
+      <b>${shortDate(w[0])} to ${shortDate(w[6])}</b><span>${label}</span></button>`;
   }).join("");
   renderWeekDetail();
   if(typeof renderStory === "function" && $("storyBtn")) renderStory();
@@ -877,9 +880,10 @@ function buildStory(y, m){
   const isNow = (() => { const n = new Date(); return n.getFullYear() === y && n.getMonth() === m; })();
 
   let h = `<h3>${name}'s story${isNow ? " so far" : ""}</h3>`;
-  h += `<p>In ${name} you came back on <b>${ks.length} ${ks.length === 1 ? "day" : "days"}</b>, prayed <b>${nP} ${nP === 1 ? "time" : "times"}</b> and wrote <b>${refl.length} ${refl.length === 1 ? "reflection" : "reflections"}</b>.`
-     + (best > 1 ? ` Your longest run was ${best} days in a row.` : "")
-     + (trees ? ` You grew ${trees} full ${trees === 1 ? "tree" : "trees"}.` : "") + `</p>`;
+  const now2 = new Date(), dim = isNow ? now2.getDate() : new Date(y, m+1, 0).getDate(), share = ks.length / dim;
+  const rhythm = share >= .75 ? "you came back almost every day" : share >= .4 ? "you kept returning, week after week" : "you found your way back again and again";
+  h += `<p>In ${name} ${rhythm}. Scripture brought sunlight, prayer brought rain${refl.length ? ", and your reflections grew new leaves and blossoms" : ""}.`
+     + (trees ? (trees === 1 ? " One of your plants grew all the way into a blossoming tree." : " Several of your plants grew into blossoming trees.") : "") + `</p>`;
 
   // Group the month's days by the theme of that day's verse, biggest theme first.
   const byTheme = {};
