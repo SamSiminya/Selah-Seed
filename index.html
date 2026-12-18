@@ -98,6 +98,9 @@ textarea{width:100%;min-height:130px;font:16px/1.5 inherit;font-family:inherit;p
 .entry .vref{color:var(--soft);font-size:14px}
 .entry p{margin:4px 0 0;white-space:pre-wrap}
 .remind{margin-top:16px}.remind ol{margin:8px 0;padding-left:22px}.remind li{margin:4px 0}
+.set{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.set label{font-weight:700}
+select{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);max-width:100%}
 .note{color:var(--soft);font-size:14px;margin-top:20px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,120px);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-weight:700;transition:transform .35s;max-width:calc(100% - 32px);text-align:center;z-index:5}
 #toast.show{transform:translate(-50%,0)}
@@ -112,10 +115,26 @@ textarea{width:100%;min-height:130px;font:16px/1.5 inherit;font-family:inherit;p
 .grow{animation:grow .9s ease-out}
 @keyframes grow{from{transform:scale(.85);opacity:.4}to{transform:scale(1);opacity:1}}
 #plantArt{transform-origin:160px 240px}
-@media(prefers-reduced-motion:reduce){.watering #cloud,.watering .drop,.grow{animation:none}#toast{transition:none}}
+#plant .pb{transform-origin:160px 246px;animation:sway 6s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:rotate(-1.2deg)}50%{transform:rotate(1.2deg)}}
+#plant .drift{animation:drift 7s linear infinite}
+@keyframes drift{0%{transform:translate(0,-30px);opacity:0}20%{opacity:1}100%{transform:translate(-20px,40px);opacity:0}}
+#plant .fly{animation:fly 5s ease-in-out infinite}
+@keyframes fly{0%,100%{transform:translate(254px,160px)}50%{transform:translate(236px,130px) scale(.9,1)}}
+@media(prefers-reduced-motion:reduce){#plant .pb,#plant .drift,#plant .fly{animation:none}.watering #cloud,.watering .drop,.grow{animation:none}#toast{transition:none}}
 </style>
 </head>
 <body>
+<svg id="artDefs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="gLeaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7cc785"/><stop offset="1" stop-color="#3d8b4f"/></linearGradient>
+  <linearGradient id="gStem" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#2f6e3d"/><stop offset="1" stop-color="#5fb06c"/></linearGradient>
+  <radialGradient id="gSoil" cx=".5" cy=".3" r=".7"><stop offset="0" stop-color="#8d5a36"/><stop offset="1" stop-color="#5e3a22"/></radialGradient>
+  <radialGradient id="gSeed" cx=".35" cy=".35" r=".8"><stop offset="0" stop-color="#e0b070"/><stop offset="1" stop-color="#a8723e"/></radialGradient>
+  <linearGradient id="gTrunk" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5e3a22"/><stop offset=".5" stop-color="#8a5532"/><stop offset="1" stop-color="#5e3a22"/></linearGradient>
+  <radialGradient id="gPetal" cx=".5" cy=".85" r=".9"><stop offset="0" stop-color="#ffd1dc"/><stop offset=".6" stop-color="#f07a98"/><stop offset="1" stop-color="#d9466f"/></radialGradient>
+  <linearGradient id="gBud" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f07a98"/><stop offset="1" stop-color="#c13b62"/></linearGradient>
+  <radialGradient id="gSun" cx=".5" cy=".5" r=".5"><stop offset=".55" stop-color="#f6c453"/><stop offset=".7" stop-color="#f6c453" stop-opacity=".35"/><stop offset="1" stop-color="#f6c453" stop-opacity="0"/></radialGradient>
+</defs></svg>
 <header class="hero">
   <div class="wrap">
     <div class="top">
@@ -124,7 +143,7 @@ textarea{width:100%;min-height:130px;font:16px/1.5 inherit;font-family:inherit;p
     </div>
     <div class="stage">
       <svg id="plant" viewBox="0 0 320 300" role="img" aria-label="Your plant this week">
-        <g id="sun"><circle cx="60" cy="60" r="26" fill="#f3b23c" opacity=".85"/></g>
+        <g id="sun"><circle cx="60" cy="60" r="46" fill="url(#gSun)"/><circle cx="60" cy="60" r="24" fill="#f6c453"/></g>
         <g id="plantArt"></g>
         <g id="cloud" fill="#cfd8e3">
           <circle cx="125" cy="52" r="24"/><circle cx="160" cy="40" r="32"/><circle cx="198" cy="50" r="26"/><circle cx="228" cy="58" r="18"/>
@@ -212,6 +231,16 @@ textarea{width:100%;min-height:130px;font:16px/1.5 inherit;font-family:inherit;p
       <textarea id="pushCode" readonly aria-label="Setup code" style="min-height:70px;font-size:13px"></textarea>
     </div>
   </section>
+
+  <section class="card remind" id="settingsCard">
+    <div class="tag">Settings</div>
+    <div class="set"><label for="setVer">Bible version in the app</label>
+      <select id="setVer"><option value="KJV">King James Version (KJV)</option><option value="BSB">Berean Standard Bible (BSB)</option><option value="ASV">American Standard Version (ASV)</option></select></div>
+    <div class="set"><label for="setYv">Open YouVersion in</label>
+      <select id="setYv"><option value="same">Same as above</option><option value="NIV">New International Version (NIV)</option><option value="ESV">English Standard Version (ESV)</option><option value="NLT">New Living Translation (NLT)</option><option value="NKJV">New King James Version (NKJV)</option><option value="AMP">Amplified Bible (AMP)</option></select></div>
+    <div class="set"><label for="setSound">Sounds for rain and growth</label>
+      <button class="btn" id="setSound" aria-pressed="true">On</button></div>
+  </section>
   <p class="note" id="syncNote">Your check-ins are saved privately on this device.</p>
 </main>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -253,6 +282,14 @@ const VERSES = [
  ["Romans 8:28","ROM.8.28","And we know that all things work together for good to them that love God, to them who are the called according to his purpose.","What hard thing might God be working for good?"],
  ["Hebrews 11:1","HEB.11.1","Now faith is the substance of things hoped for, the evidence of things not seen.","What are you hoping for that you can't see yet?"]
 ];
+// The same verses in other public-domain translations (same order as VERSES).
+const TEXTS = {
+  BSB: ["Be still and know that I am God; I will be exalted among the nations, I will be exalted over the earth.", "Trust in the LORD with all your heart, and lean not on your own understanding; in all your ways acknowledge Him, and He will make your paths straight.", "But those who wait upon the LORD will renew their strength; they will mount up with wings like eagles; they will run and not grow weary, they will walk and not faint.", "Be anxious for nothing, but in everything, by prayer and petition, with thanksgiving, present your requests to God.", "He is like a tree planted by streams of water, yielding its fruit in season, whose leaf does not wither, and who prospers in all he does.", "For I know the plans I have for you, declares the LORD, plans to prosper you and not to harm you, to give you a future and a hope.", "But seek first the kingdom of God and His righteousness, and all these things will be added unto you.", "All by itself the earth produces a crop—first the stalk, then the head, then grain that ripens within.", "Let us not grow weary in well-doing, for in due time we will reap a harvest if we do not give up.", "I planted the seed and Apollos watered it, but God made it grow.", "Your word is a lamp to my feet and a light to my path.", "I am the vine and you are the branches. The one who remains in Me, and I in him, will bear much fruit. For apart from Me you can do nothing.", "Because of the loving devotion of the LORD we are not consumed, for His mercies never fail. They are new every morning; great is Your faithfulness!", "Do not be conformed to this world, but be transformed by the renewing of your mind. Then you will be able to test and approve what is the good, pleasing, and perfect will of God.", "But the fruit of the Spirit is love, joy, peace, patience, kindness, goodness, faithfulness, gentleness, and self-control. Against such things there is no law.", "The LORD is my shepherd; I shall not want. He makes me lie down in green pastures; He leads me beside quiet waters. He restores my soul; He guides me in the paths of righteousness for the sake of His name.", "Do not fear, for I am with you; do not be afraid, for I am your God. I will strengthen you; I will surely help you; I will uphold you with My right hand of righteousness.", "Sow for yourselves righteousness and reap the fruit of loving devotion; break up your unplowed ground. For it is time to seek the LORD until He comes and sends righteousness upon you like rain.", "rooted and built up in Him, established in the faith as you were taught, and overflowing with thankfulness.", "Rejoice at all times. Pray without ceasing. Give thanks in every circumstance, for this is God’s will for you in Christ Jesus.", "The righteous will flourish like a palm tree, and grow like a cedar in Lebanon.", "being confident of this, that He who began a good work in you will carry it on to completion until the day of Christ Jesus.", "Now if any of you lacks wisdom, he should ask God, who gives generously to all without finding fault, and it will be given to him.", "Delight yourself in the LORD, and He will give you the desires of your heart.", "Come to Me, all you who are weary and burdened, and I will give you rest.", "Therefore if anyone is in Christ, he is a new creation. The old has passed away. Behold, the new has come!", "The LORD will always guide you; He will satisfy you in a sun-scorched land and strengthen your frame. You will be like a well-watered garden, like a spring whose waters never fail.", "Search me, O God, and know my heart; test me and know my concerns. See if there is any offensive way in me; lead me in the way everlasting.", "Have I not commanded you to be strong and courageous? Do not be afraid; do not be discouraged, for the LORD your God is with you wherever you go.", "And we know that God works all things together for the good of those who love Him, who are called according to His purpose.", "Now faith is the assurance of what we hope for and the certainty of what we do not see."],
+  ASV: ["Be still, and know that I am God: I will be exalted among the nations, I will be exalted in the earth.", "Trust in Jehovah with all thy heart, And lean not upon thine own understanding: In all thy ways acknowledge him, And he will direct thy paths.", "but they that wait for Jehovah shall renew their strength; they shall mount up with wings as eagles; they shall run, and not be weary; they shall walk, and not faint.", "In nothing be anxious; but in everything by prayer and supplication with thanksgiving let your requests be made known unto God.", "And he shall be like a tree planted by the streams of water, That bringeth forth its fruit in its season, Whose leaf also doth not wither; And whatsoever he doeth shall prosper.", "For I know the thoughts that I think toward you, saith Jehovah, thoughts of peace, and not of evil, to give you hope in your latter end.", "But seek ye first his kingdom, and his righteousness; and all these things shall be added unto you.", "The earth beareth fruit of herself; first the blade, then the ear, then the full grain in the ear.", "And let us not be weary in well-doing: for in due season we shall reap, if we faint not.", "I planted, Apollos watered; but God gave the increase.", "Thy word is a lamp unto my feet, And light unto my path.", "I am the vine, ye are the branches: He that abideth in me, and I in him, the same beareth much fruit: for apart from me ye can do nothing.", "It is of Jehovah’s lovingkindnesses that we are not consumed, because his compassions fail not. They are new every morning; great is thy faithfulness.", "And be not fashioned according to this world: but be ye transformed by the renewing of your mind, that ye may prove what is the good and acceptable and perfect will of God.", "But the fruit of the Spirit is love, joy, peace, longsuffering, kindness, goodness, faithfulness, meekness, self-control; against such there is no law.", "Jehovah is my shepherd; I shall not want. He maketh me to lie down in green pastures; He leadeth me beside still waters. He restoreth my soul: He guideth me in the paths of righteousness for his name’s sake.", "fear thou not, for I am with thee; be not dismayed, for I am thy God; I will strengthen thee; yea, I will help thee; yea, I will uphold thee with the right hand of my righteousness.", "Sow to yourselves in righteousness, reap according to kindness; break up your fallow ground; for it is time to seek Jehovah, till he come and rain righteousness upon you.", "rooted and builded up in him, and established in your faith, even as ye were taught, abounding in thanksgiving.", "Rejoice always; pray without ceasing; in everything give thanks: for this is the will of God in Christ Jesus to you-ward.", "The righteous shall flourish like the palm-tree: He shall grow like a cedar in Lebanon.", "being confident of this very thing, that he who began a good work in you will perfect it until the day of Jesus Christ:", "But if any of you lacketh wisdom, let him ask of God, who giveth to all liberally and upbraideth not; and it shall be given him.", "Delight thyself also in Jehovah; And he will give thee the desires of thy heart.", "Come unto me, all ye that labor and are heavy laden, and I will give you rest.", "Wherefore if any man is in Christ, he is a new creature: the old things are passed away; behold, they are become new.", "and Jehovah will guide thee continually, and satisfy thy soul in dry places, and make strong thy bones; and thou shalt be like a watered garden, and like a spring of water, whose waters fail not.", "Search me, O God, and know my heart: Try me, and know my thoughts; And see if there be any wicked way in me, And lead me in the way everlasting.", "Have not I commanded thee? Be strong and of good courage; be not affrighted, neither be thou dismayed: for Jehovah thy God is with thee whithersoever thou goest.", "And we know that to them that love God all things work together for good, even to them that are called according to his purpose.", "Now faith is assurance of things hoped for, a conviction of things not seen."],
+};
+const VERSIONS = { KJV:"King James Version", BSB:"Berean Standard Bible", ASV:"American Standard Version" };
+// YouVersion's number for each translation, used in bible.com links.
+const YV_IDS = { KJV:1, BSB:3034, ASV:12, NIV:111, ESV:59, NLT:116, NKJV:114, AMP:1588 };
 // Theme of each verse above, in the same order. Used to link lessons across the month.
 const VERSE_THEME = ["Rest","Trust","Perseverance","Trust","Growth","Trust","Guidance","Growth","Perseverance","Growth","Guidance","Growth","Gratitude","Renewal","Growth","Rest","Courage","Renewal","Gratitude","Gratitude","Growth","Perseverance","Guidance","Gratitude","Rest","Renewal","Rest","Renewal","Courage","Trust","Trust"];
 const THEMES = {
@@ -281,6 +318,54 @@ const STAGES = [
  ["Blossoming tree","A full tree in blossom. What a faithful week."]
 ];
 const DAYNAMES = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+// ---------- Settings ----------
+const SKEY = "selahseed.settings.v1";
+let settings = { ver:"KJV", yv:"same", sound:true };
+try { settings = { ...settings, ...(JSON.parse(localStorage.getItem(SKEY) || "{}") || {}) }; } catch(e) {}
+if(!VERSIONS[settings.ver]) settings.ver = "KJV";
+const saveSettings = () => { try { localStorage.setItem(SKEY, JSON.stringify(settings)); } catch(e) {} };
+const verseText = i => settings.ver === "KJV" ? VERSES[i][2] : TEXTS[settings.ver][i];
+const yvUrl = i => { const v = settings.yv === "same" || !YV_IDS[settings.yv] ? settings.ver : settings.yv; return `https://www.bible.com/bible/${YV_IDS[v]}/${VERSES[i][1]}.${v}`; };
+
+// ---------- Sounds (made in the browser, no audio files) ----------
+let actx = null;
+function audio(){
+  if(!settings.sound) return null;
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if(actx.state === "suspended") actx.resume(); return actx; } catch(e) { return null; }
+}
+function playRain(){
+  const a = audio(); if(!a) return;
+  const t = a.currentTime, len = 2.6;
+  const buf = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = buf.getChannelData(0);
+  for(let i=0;i<d.length;i++) d[i] = Math.random()*2 - 1;
+  const src = a.createBufferSource(); src.buffer = buf;
+  const f = a.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 1800; f.Q.value = .6;
+  const g = a.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.07, t+.5); g.gain.linearRampToValueAtTime(.05, t+1.8); g.gain.linearRampToValueAtTime(0, t+len);
+  src.connect(f).connect(g).connect(a.destination); src.start(t);
+  for(let i=0;i<14;i++){ // little droplets
+    const o = a.createOscillator(), og = a.createGain(), st = t + .3 + Math.random()*2;
+    o.frequency.setValueAtTime(1400 + Math.random()*1600, st); o.frequency.exponentialRampToValueAtTime(500, st+.08);
+    og.gain.setValueAtTime(.025, st); og.gain.exponentialRampToValueAtTime(.0001, st+.1);
+    o.connect(og).connect(a.destination); o.start(st); o.stop(st+.12);
+  }
+}
+function playChime(){
+  const a = audio(); if(!a) return;
+  const t = a.currentTime + .2;
+  [523.25, 659.25, 783.99, 1046.5].forEach((fq, i) => {
+    const o = a.createOscillator(), g = a.createGain(), st = t + i*.16;
+    o.type = "sine"; o.frequency.value = fq;
+    g.gain.setValueAtTime(0, st); g.gain.linearRampToValueAtTime(.08, st+.02); g.gain.exponentialRampToValueAtTime(.0001, st+1.4);
+    o.connect(g).connect(a.destination); o.start(st); o.stop(st+1.5);
+  });
+}
+function playTick(){
+  const a = audio(); if(!a) return;
+  const t = a.currentTime, o = a.createOscillator(), g = a.createGain();
+  o.type = "triangle"; o.frequency.value = 880;
+  g.gain.setValueAtTime(.06, t); g.gain.exponentialRampToValueAtTime(.0001, t+.25);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t+.3);
+}
 const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const esc = t => String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const parseKey = k => { const [y,m,d] = k.split("-").map(Number); return new Date(y, m-1, d); };
@@ -305,45 +390,72 @@ const blank = d => ({ d, v:false, p:[false,false,false], r:"", y:false, t:0 });
 const engaged = x => !!x && (x.v || x.y || (x.p||[]).some(Boolean) || !!(x.r||"").trim());
 
 // ---------- Plant drawing ----------
-function leaf(x, y, dir, size){
-  const s = size, tip = x + dir*s;
-  return `<path d="M${x} ${y} Q${x+dir*s*.5} ${y-s*.55} ${tip} ${y-s*.2} Q${x+dir*s*.5} ${y+s*.25} ${x} ${y}Z" fill="var(--leaf2)" stroke="var(--leaf)" stroke-width="1.5"/>`;
+// Shared gradients live once in #artDefs (top of the page) so every plant drawing can use them.
+const rnd = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+function leaf(x, y, dir, size, tilt = 0){
+  // A leaf with a gradient and a centre vein, pointing left (dir -1) or right (dir 1).
+  const a = (dir > 0 ? -18 : 198) + tilt * dir;
+  return `<g transform="translate(${x} ${y}) rotate(${a})">
+    <path d="M0 0 C${size*.3} ${-size*.42} ${size*.8} ${-size*.36} ${size} 0 C${size*.8} ${size*.36} ${size*.3} ${size*.42} 0 0Z" fill="url(#gLeaf)" stroke="#2f6e3d" stroke-width="1"/>
+    <path d="M1 0 Q${size*.5} ${-size*.04} ${size*.92} 0" fill="none" stroke="#2f6e3d" stroke-width="1" opacity=".55"/></g>`;
 }
-function flower(x, y, r, open){
-  if(!open) return `<ellipse cx="${x}" cy="${y}" rx="${r*.55}" ry="${r*.8}" fill="var(--bloom)"/>`;
-  let s = "";
-  for(let i=0;i<5;i++){ const a = i*72*Math.PI/180; s += `<circle cx="${(x+Math.cos(a)*r*.7).toFixed(1)}" cy="${(y+Math.sin(a)*r*.7).toFixed(1)}" r="${r*.6}" fill="var(--bloom)"/>`; }
-  return s + `<circle cx="${x}" cy="${y}" r="${r*.45}" fill="var(--sun)"/>`;
+function flower(x, y, r, open, rot = 0){
+  if(!open) return `<g transform="translate(${x} ${y}) rotate(${rot})"><path d="M0 ${r*.9} C${-r*.7} ${r*.2} ${-r*.5} ${-r*.8} 0 ${-r} C${r*.5} ${-r*.8} ${r*.7} ${r*.2} 0 ${r*.9}Z" fill="url(#gBud)"/><path d="M${-r*.45} ${r*.5} Q0 ${r*1.3} ${r*.45} ${r*.5}" fill="#3d8b4f"/></g>`;
+  let s = `<g transform="translate(${x} ${y}) rotate(${rot})">`;
+  for(let i=0;i<5;i++) s += `<ellipse cx="0" cy="${-r*.62}" rx="${r*.46}" ry="${r*.66}" fill="url(#gPetal)" transform="rotate(${i*72})"/>`;
+  return s + `<circle r="${r*.34}" fill="#f6c453"/><circle r="${r*.16}" fill="#e09a2b"/></g>`;
+}
+function ground(){
+  let s = `<ellipse cx="160" cy="252" rx="128" ry="28" fill="url(#gSoil)"/><ellipse cx="160" cy="244" rx="104" ry="15" fill="#9a6640" opacity=".55"/>`;
+  const r = rnd(7);
+  for(let i=0;i<14;i++) s += `<circle cx="${(70 + r()*180).toFixed(1)}" cy="${(240 + r()*22).toFixed(1)}" r="${(1 + r()*1.6).toFixed(1)}" fill="#5a3519" opacity=".45"/>`;
+  s += `<ellipse cx="96" cy="258" rx="7" ry="4" fill="#b9a48f"/><ellipse cx="232" cy="255" rx="5" ry="3" fill="#c9b8a6"/>`;
+  [[44,254,1],[58,260,-1],[262,256,1],[276,250,-1]].forEach(([x,y,d]) => s += `<path d="M${x} ${y} q${-3*d} -12 ${-7*d} -16 M${x} ${y} q${1*d} -14 ${2*d} -19 M${x} ${y} q${4*d} -10 ${9*d} -13" stroke="#4f9a5c" stroke-width="2" fill="none" stroke-linecap="round"/>`);
+  return s;
 }
 function plantSVG(stage){
-  let s = `<ellipse cx="160" cy="250" rx="120" ry="26" fill="var(--soil)"/><ellipse cx="160" cy="244" rx="100" ry="16" fill="var(--soil2)"/>`;
+  let s = "";
+  if(stage === 0){
+    s += `<path d="M140 240 q20 -9 40 0" fill="none" stroke="#5a3519" stroke-width="2" stroke-dasharray="2 4" opacity=".6"/>`;
+  }
   if(stage === 1){
-    s += `<ellipse cx="160" cy="240" rx="9" ry="6" fill="#c08a4a" stroke="#5a3519" stroke-width="2"/><path d="M146 236q14 -10 28 0" fill="none" stroke="#5a3519" stroke-width="2" stroke-dasharray="3 3"/>`;
+    s += `<ellipse cx="160" cy="241" rx="22" ry="6" fill="#7d4e2c"/>
+      <g transform="rotate(-18 160 236)"><ellipse cx="160" cy="236" rx="10" ry="7" fill="url(#gSeed)" stroke="#5a3519" stroke-width="1.5"/><path d="M152 236 q8 -4 16 0" stroke="#5a3519" stroke-width="1" fill="none" opacity=".6"/><ellipse cx="157" cy="233" rx="3" ry="1.6" fill="#fff" opacity=".45"/></g>`;
   }
   if(stage >= 2 && stage <= 6){
-    const h = [0,0,24,52,86,112,126][stage], top = 240 - h;
-    s += `<path d="M160 242 C156 ${240-h*.4} 164 ${240-h*.7} 160 ${top}" fill="none" stroke="var(--leaf)" stroke-width="${stage>3?5:3.5}" stroke-linecap="round"/>`;
-    const pairs = Math.min(stage-1, 4);
-    for(let i=0;i<pairs;i++){
-      const y = 240 - h*(0.3 + i*0.18), size = 14 + stage*3 - i*2;
-      s += leaf(160, y, -1, size) + leaf(160, y-6, 1, size);
+    const h = [0,0,30,58,90,116,130][stage], top = 240 - h, w = [0,0,3,4,5,6,6.5][stage];
+    s += `<path d="M160 244 C${156} ${240-h*.35} ${165} ${240-h*.7} 160 ${top}" fill="none" stroke="url(#gStem)" stroke-width="${w}" stroke-linecap="round"/>`;
+    if(stage === 2){
+      s += leaf(160, top+2, -1, 16, 10) + leaf(160, top+2, 1, 16, 10);
+    } else {
+      const pairs = Math.min(stage-1, 4);
+      for(let i=0;i<pairs;i++){
+        const y = 240 - h*(0.24 + i*0.19), size = 16 + stage*3.4 - i*3;
+        s += leaf(161, y, -1, size, i*4) + leaf(159, y-7, 1, size*.94, i*4);
+      }
+      s += leaf(160, top+3, -1, 11, 24) + leaf(160, top+3, 1, 11, 24);
     }
-    if(stage === 2) s += leaf(160, top+2, -1, 12) + leaf(160, top+2, 1, 12);
     if(stage >= 5){
       const open = stage === 6;
-      s += flower(160, top-4, open?13:8, open);
-      s += `<path d="M160 ${top+40} q22 -8 30 -30 M160 ${top+52} q-24 -6 -32 -28" fill="none" stroke="var(--leaf)" stroke-width="3"/>`;
-      s += flower(190, top+10, open?10:6, open) + flower(128, top+24, open?10:6, open);
+      s += `<path d="M160 ${top+44} q24 -8 32 -32 M160 ${top+56} q-26 -6 -34 -30" fill="none" stroke="url(#gStem)" stroke-width="3" stroke-linecap="round"/>`;
+      s += flower(160, top-6, open ? 15 : 8, open) + flower(192, top+10, open ? 11 : 6, open, 18) + flower(126, top+24, open ? 11 : 6, open, -14);
     }
   }
   if(stage === 7){
-    s += `<path d="M150 244 C152 200 148 170 154 130 L166 130 C172 170 168 200 172 244Z" fill="#7b4b2a"/>`;
-    s += `<path d="M157 170 q-30 -20 -48 -40 M163 160 q30 -20 46 -44" fill="none" stroke="#7b4b2a" stroke-width="6" stroke-linecap="round"/>`;
-    [[160,100,62],[105,120,40],[215,118,40],[130,80,40],[192,78,42],[160,140,40]].forEach(([x,y,r]) => s += `<circle cx="${x}" cy="${y}" r="${r}" fill="var(--leaf)"/>`);
-    [[160,95,58],[110,115,34],[210,114,34]].forEach(([x,y,r]) => s += `<circle cx="${x-6}" cy="${y-8}" r="${r*.7}" fill="var(--leaf2)" opacity=".6"/>`);
-    [[120,90],[150,62],[190,70],[220,110],[100,128],[140,120],[180,128],[205,150],[118,152],[165,96],[230,92],[88,108],[150,150],[196,100]].forEach(([x,y]) => s += flower(x, y, 7, true));
+    s += `<path d="M146 248 C150 206 146 176 152 136 L168 136 C174 176 170 206 174 248 Q160 254 146 248Z" fill="url(#gTrunk)"/>
+      <path d="M146 248 q-14 4 -22 2 M174 248 q14 3 22 0" stroke="#6b4024" stroke-width="5" stroke-linecap="round" fill="none"/>
+      <path d="M156 176 q-30 -20 -48 -42 M164 166 q30 -20 46 -46 M160 150 q-4 -24 0 -40" fill="none" stroke="#6b4024" stroke-width="6" stroke-linecap="round"/>`;
+    const blobs = [[160,98,62,"#2f7a40"],[104,124,42,"#2f7a40"],[216,120,42,"#2f7a40"],[128,78,42,"#3d8b4f"],[194,76,44,"#3d8b4f"],[160,140,42,"#3d8b4f"],[104,112,30,"#4f9e5c"],[214,108,30,"#4f9e5c"],[160,82,44,"#4f9e5c"],[140,64,22,"#66b673"],[182,60,20,"#66b673"]];
+    blobs.forEach(([x,y,r,c]) => s += `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`);
+    s += `<ellipse cx="146" cy="70" rx="26" ry="14" fill="#fff" opacity=".12"/>`;
+    const r = rnd(11);
+    [[120,90],[150,58],[190,66],[222,110],[100,128],[138,118],[180,126],[206,150],[118,152],[166,94],[232,90],[86,108],[150,148],[198,100],[128,70],[176,40],[210,80],[160,122]]
+      .forEach(([x,y]) => s += flower(x, y, 6 + r()*3, true, r()*70));
+    // a few petals drifting down and a butterfly
+    s += `<g class="drift">${[[96,200],[226,186],[250,226]].map(([x,y]) => `<ellipse cx="${x}" cy="${y}" rx="3.5" ry="5.5" fill="url(#gPetal)" transform="rotate(30 ${x} ${y})"/>`).join("")}</g>
+      <g class="fly" transform="translate(254 160)"><path d="M0 0 C-10 -14 -20 -4 -12 4 C-18 10 -6 16 0 4 C6 16 18 10 12 4 C20 -4 10 -14 0 0Z" fill="#f3b23c"/><path d="M0 -4 v12" stroke="#5a3519" stroke-width="2"/></g>`;
   }
-  return s;
+  return ground() + `<g class="pb">${s}</g>`;
 }
 
 // ---------- Render ----------
@@ -374,9 +486,10 @@ function render(){
   }).join("");
 
   // Verse
-  $("verseText").textContent = verse[2];
-  $("verseRef").textContent = verse[0] + " (KJV)";
-  $("yvLink").href = `https://www.bible.com/bible/1/${verse[1]}.KJV`;
+  const vi = dayNumber(now) % VERSES.length;
+  $("verseText").textContent = verseText(vi);
+  $("verseRef").textContent = verse[0] + " (" + settings.ver + ")";
+  $("yvLink").href = yvUrl(vi);
   $("verseBtn").textContent = t.v ? "Read ✓" : "I've read it";
   $("verseBtn").classList.toggle("on", t.v);
   $("verseCard").classList.toggle("done", t.v);
@@ -413,11 +526,11 @@ function update(change){
   render();
   if(typeof renderGarden === "function") renderGarden();
   if(!wasEngaged && engaged(next)){
-    water();
+    water(); playRain(); playChime();
     const st = Math.min(weekDates(new Date()).filter(d => engaged(days[d])).length, 7);
     toast(st === 1 ? "Your seed is planted 🌱" : `Watered! Your plant grew: ${STAGES[st][0]}`);
   } else if(change.v || change.y || change.r || (change.p && change.p.some((x,i)=>x && !before.p[i]))){
-    water();
+    water(); playRain();
   }
 }
 
@@ -490,6 +603,16 @@ function renderGarden(){
   }).join("");
   renderWeekDetail();
   if(typeof renderStory === "function" && $("storyBtn")) renderStory();
+
+function renderSettings(){
+  $("setVer").value = settings.ver; $("setYv").value = settings.yv;
+  $("setSound").textContent = settings.sound ? "On" : "Off";
+  $("setSound").classList.toggle("on", settings.sound); $("setSound").setAttribute("aria-pressed", settings.sound);
+}
+$("setVer").addEventListener("change", e => { settings.ver = e.target.value; saveSettings(); render(); renderStory(); });
+$("setYv").addEventListener("change", e => { settings.yv = e.target.value; saveSettings(); render(); renderStory(); });
+$("setSound").addEventListener("click", () => { settings.sound = !settings.sound; saveSettings(); renderSettings(); if(settings.sound) playChime(); });
+renderSettings();
 }
 function renderWeekDetail(){
   const box = $("weekDetail");
@@ -579,7 +702,7 @@ function buildStory(y, m){
   const cands = VERSE_THEME.map((t,i) => t === top ? i : -1).filter(i => i >= 0);
   const pick = cands.find(i => !seen.has(i)) ?? cands[0];
   const nextName = MONTHS[(m+1) % 12];
-  h += `<h4>${isNow ? "Carry this with you" : "Carry this into " + nextName}</h4><blockquote>${esc(VERSES[pick][2])}</blockquote><div class="row"><span class="vref">${esc(VERSES[pick][0])} (KJV)</span><a href="https://www.bible.com/bible/1/${VERSES[pick][1]}.KJV" target="_blank" rel="noopener">Open in YouVersion</a></div>`;
+  h += `<h4>${isNow ? "Carry this with you" : "Carry this into " + nextName}</h4><blockquote>${esc(verseText(pick))}</blockquote><div class="row"><span class="vref">${esc(VERSES[pick][0])} (${settings.ver})</span><a href="${yvUrl(pick)}" target="_blank" rel="noopener">Open in YouVersion</a></div>`;
   if(refl.length){
     h += `<h4>Go deeper with Claude</h4><p>Copy your month's reflections and paste them into Claude for a fuller reflection on how they connect.</p>
       <div class="row"><button class="btn" id="copyStory">Copy my reflections</button><a href="https://claude.ai/new" target="_blank" rel="noopener">Open Claude</a><span class="saved" id="copyStoryMsg"></span></div>`;
