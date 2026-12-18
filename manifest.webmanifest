@@ -1,0 +1,14 @@
+{
+  "name": "Selah Seed",
+  "short_name": "Selah Seed",
+  "description": "A daily verse, prayer and reflection that grows a garden.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffe2bd",
+  "theme_color": "#3d8b4f",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

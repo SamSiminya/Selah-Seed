@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Selah Seed</title>
+<meta name="theme-color" content="#3d8b4f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Selah Seed">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito+Sans:opsz,wght@6..12,400;6..12,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d1411);--ink:light-dark(#1c2a21,#eef3ee);--soft:light-dark(#5a6a60,#a9b8ad);
+--sky1:light-dark(#ffe2bd,#13233a);--sky2:light-dark(#fff6ea,#0d1411);
+--card:light-dark(#f3f6f1,#16201b);--line:light-dark(#dfe6dc,#2a3730);
+--leaf:#3d8b4f;--leaf2:#5fb06c;--soil:#6e4428;--soil2:#8d5a36;--bloom:#e0577f;--sun:#f3b23c;--water:#4aa3df}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,6vw,48px)}
+h2{font-size:22px;margin-bottom:6px}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+
+.hero{background:linear-gradient(180deg,var(--sky1),var(--sky2));padding:20px 16px 8px}
+.wrap{max-width:1100px;margin:0 auto}
+.top{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+.date{color:var(--soft);font-weight:700}
+.stage{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center;margin-top:8px}
+@media(max-width:720px){.stage{grid-template-columns:minmax(0,1fr)}}
+#plant{width:100%;max-height:46vh;display:block}
+.status{font-family:Fraunces,Georgia,serif;font-size:28px;line-height:1.1}
+.sub{color:var(--soft);margin:6px 0 16px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;max-width:420px}
+.day{text-align:center;font-size:13px;color:var(--soft)}
+.dot{width:100%;aspect-ratio:1;max-width:40px;margin:4px auto 0;border-radius:50%;border:2px solid var(--line);background:transparent;display:grid;place-items:center}
+.day.done .dot{background:var(--leaf);border-color:var(--leaf)}
+.day.done .dot::after{content:"";width:30%;height:30%;border-radius:50%;background:#fff}
+.day.today{color:var(--ink);font-weight:700}
+.day.today .dot{outline:3px solid var(--sun);outline-offset:2px}
+.day.future .dot{opacity:.45}
+
+main{padding:24px 16px 48px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.card.done{border-color:var(--leaf)}
+.tag{font-size:14px;font-weight:700;color:var(--leaf)}
+.card.done .tag::after{content:" · done today"}
+blockquote{margin:0;font-family:Fraunces,Georgia,serif;font-size:20px;line-height:1.35}
+.ref{color:var(--soft);font-weight:700}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{min-height:44px;padding:10px 18px;border-radius:999px;border:2px solid var(--leaf);background:transparent;color:var(--ink);font-weight:700}
+.btn.on{background:var(--leaf);color:#fff}
+.btn.main{background:var(--leaf);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+a{color:var(--leaf);font-weight:700}
+.prayers{display:grid;gap:10px}
+.prayer{display:flex;gap:12px;align-items:center;text-align:left;min-height:56px;padding:10px 14px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.prayer .box{flex:none;width:26px;height:26px;border-radius:8px;border:2px solid var(--leaf);display:grid;place-items:center;color:#fff;font-weight:700}
+.prayer.on{border-color:var(--leaf)}
+.prayer.on .box{background:var(--leaf)}
+.prayer.on .box::after{content:"✓"}
+.prayer b{display:block}
+.prayer span{color:var(--soft);font-size:15px}
+textarea{width:100%;min-height:130px;font:16px/1.5 inherit;font-family:inherit;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+.q{font-weight:700}
+.saved{color:var(--soft);font-size:14px}
+.note{color:var(--soft);font-size:14px;margin-top:20px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,120px);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-weight:700;transition:transform .35s;max-width:calc(100% - 32px);text-align:center;z-index:5}
+#toast.show{transform:translate(-50%,0)}
+
+/* watering animation */
+#can{opacity:0;transform-origin:250px 70px}
+.watering #can{animation:can 2.2s ease-in-out}
+.drop{opacity:0}
+.watering .drop{animation:drop .7s linear 3;animation-delay:var(--d)}
+@keyframes can{0%{opacity:0;transform:translate(30px,-10px) rotate(0)}15%{opacity:1;transform:translate(0,0) rotate(0)}30%,80%{opacity:1;transform:rotate(-28deg)}100%{opacity:0;transform:translate(30px,-10px) rotate(0)}}
+@keyframes drop{0%{opacity:0;transform:translateY(0)}20%{opacity:1}100%{opacity:0;transform:translateY(120px)}}
+.grow{animation:grow .9s ease-out}
+@keyframes grow{from{transform:scale(.85);opacity:.4}to{transform:scale(1);opacity:1}}
+#plantArt{transform-origin:160px 240px}
+@media(prefers-reduced-motion:reduce){.watering #can,.watering .drop,.grow{animation:none}#toast{transition:none}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="top">
+      <h1>Selah Seed</h1>
+      <div class="date" id="today"></div>
+    </div>
+    <div class="stage">
+      <svg id="plant" viewBox="0 0 320 300" role="img" aria-label="Your plant this week">
+        <g id="sun"><circle cx="60" cy="60" r="26" fill="#f3b23c" opacity=".85"/></g>
+        <g id="plantArt"></g>
+        <g id="can">
+          <path d="M228 62h40l-4 34h-32z" fill="#4aa3df"/>
+          <path d="M268 70c12 0 12 20 0 20" fill="none" stroke="#4aa3df" stroke-width="5"/>
+          <path d="M230 70l-30 -14" stroke="#4aa3df" stroke-width="7" stroke-linecap="round"/>
+          <ellipse cx="197" cy="54" rx="6" ry="4" fill="#4aa3df"/>
+        </g>
+        <g fill="#4aa3df">
+          <ellipse class="drop" style="--d:.5s" cx="190" cy="80" rx="2.5" ry="5"/>
+          <ellipse class="drop" style="--d:.65s" cx="180" cy="76" rx="2.5" ry="5"/>
+          <ellipse class="drop" style="--d:.8s" cx="198" cy="84" rx="2.5" ry="5"/>
+          <ellipse class="drop" style="--d:.95s" cx="172" cy="82" rx="2.5" ry="5"/>
+        </g>
+      </svg>
+      <div>
+        <div class="status" id="stageName"></div>
+        <p class="sub" id="stageSub"></p>
+        <div class="week" id="week"></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="cards">
+    <section class="card" id="verseCard">
+      <div class="tag">Verse of the day</div>
+      <blockquote id="verseText"></blockquote>
+      <div class="ref" id="verseRef"></div>
+      <div class="row">
+        <button class="btn" id="verseBtn">I've read it</button>
+        <a id="yvLink" href="https://www.bible.com" target="_blank" rel="noopener">Open in YouVersion</a>
+      </div>
+    </section>
+
+    <section class="card" id="prayerCard">
+      <div class="tag">Prayer</div>
+      <h2 id="prayerCount">Pray up to 3 times today</h2>
+      <div class="prayers" id="prayers"></div>
+    </section>
+
+    <section class="card" id="reflCard">
+      <div class="tag">Reflection</div>
+      <label class="q" for="refl" id="reflQ"></label>
+      <textarea id="refl" placeholder="Write a few honest lines…"></textarea>
+      <div class="row">
+        <button class="btn main" id="reflBtn">Save reflection</button>
+        <span class="saved" id="reflSaved"></span>
+      </div>
+    </section>
+  </div>
+  <p class="note" id="syncNote">Your check-ins are saved privately on this device.</p>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+// ---------- Content ----------
+// Verses are from the King James Version (public domain). yv = YouVersion code.
+const VERSES = [
+ ["Psalm 46:10","PSA.46.10","Be still, and know that I am God: I will be exalted among the heathen, I will be exalted in the earth.","Where do you need to be still today instead of striving?"],
+ ["Proverbs 3:5-6","PRO.3.5-6","Trust in the LORD with all thine heart; and lean not unto thine own understanding. In all thy ways acknowledge him, and he shall direct thy paths.","What are you trying to figure out on your own right now?"],
+ ["Isaiah 40:31","ISA.40.31","But they that wait upon the LORD shall renew their strength; they shall mount up with wings as eagles; they shall run, and not be weary; and they shall walk, and not faint.","What does waiting on God look like for you this week?"],
+ ["Philippians 4:6","PHP.4.6","Be careful for nothing; but in every thing by prayer and supplication with thanksgiving let your requests be made known unto God.","What worry can you turn into a prayer today?"],
+ ["Psalm 1:3","PSA.1.3","And he shall be like a tree planted by the rivers of water, that bringeth forth his fruit in his season; his leaf also shall not wither; and whatsoever he doeth shall prosper.","What keeps you close to the river, and what pulls you away?"],
+ ["Jeremiah 29:11","JER.29.11","For I know the thoughts that I think toward you, saith the LORD, thoughts of peace, and not of evil, to give you an expected end.","Where do you need to trust that God's thoughts toward you are good?"],
+ ["Matthew 6:33","MAT.6.33","But seek ye first the kingdom of God, and his righteousness; and all these things shall be added unto you.","What did you put first today? What would you like to put first tomorrow?"],
+ ["Mark 4:28","MRK.4.28","For the earth bringeth forth fruit of herself; first the blade, then the ear, after that the full corn in the ear.","What small first sign of growth can you see in yourself?"],
+ ["Galatians 6:9","GAL.6.9","And let us not be weary in well doing: for in due season we shall reap, if we faint not.","Where are you tempted to give up? What would help you keep going?"],
+ ["1 Corinthians 3:6","1CO.3.6","I have planted, Apollos watered; but God gave the increase.","What part is yours to do today, and what can you leave to God?"],
+ ["Psalm 119:105","PSA.119.105","Thy word is a lamp unto my feet, and a light unto my path.","What next step do you need light for?"],
+ ["John 15:5","JHN.15.5","I am the vine, ye are the branches: He that abideth in me, and I in him, the same bringeth forth much fruit: for without me ye can do nothing.","What does abiding look like in an ordinary day for you?"],
+ ["Lamentations 3:22-23","LAM.3.22-23","It is of the LORD's mercies that we are not consumed, because his compassions fail not. They are new every morning: great is thy faithfulness.","What mercy did you notice this morning?"],
+ ["Romans 12:2","ROM.12.2","And be not conformed to this world: but be ye transformed by the renewing of your mind, that ye may prove what is that good, and acceptable, and perfect, will of God.","Which thought pattern would you like God to renew?"],
+ ["Galatians 5:22-23","GAL.5.22-23","But the fruit of the Spirit is love, joy, peace, longsuffering, gentleness, goodness, faith, meekness, temperance: against such there is no law.","Which fruit of the Spirit do you most want to grow right now?"],
+ ["Psalm 23:1-3","PSA.23.1-3","The LORD is my shepherd; I shall not want. He maketh me to lie down in green pastures: he leadeth me beside the still waters. He restoreth my soul: he leadeth me in the paths of righteousness for his name's sake.","Where do you need your soul restored?"],
+ ["Isaiah 41:10","ISA.41.10","Fear thou not; for I am with thee: be not dismayed; for I am thy God: I will strengthen thee; yea, I will help thee; yea, I will uphold thee with the right hand of my righteousness.","What fear can you name and hand over today?"],
+ ["Hosea 10:12","HOS.10.12","Sow to yourselves in righteousness, reap in mercy; break up your fallow ground: for it is time to seek the LORD, till he come and rain righteousness upon you.","What hard ground in your heart needs breaking up?"],
+ ["Colossians 2:7","COL.2.7","Rooted and built up in him, and stablished in the faith, as ye have been taught, abounding therein with thanksgiving.","What are you thankful for that roots you?"],
+ ["1 Thessalonians 5:16-18","1TH.5.16-18","Rejoice evermore. Pray without ceasing. In every thing give thanks: for this is the will of God in Christ Jesus concerning you.","Where can you give thanks in something hard?"],
+ ["Psalm 92:12","PSA.92.12","The righteous shall flourish like the palm tree: he shall grow like a cedar in Lebanon.","What would flourishing look like for you this month?"],
+ ["Philippians 1:6","PHP.1.6","Being confident of this very thing, that he which hath begun a good work in you will perform it until the day of Jesus Christ.","What good work has God started in you?"],
+ ["James 1:5","JAS.1.5","If any of you lack wisdom, let him ask of God, that giveth to all men liberally, and upbraideth not; and it shall be given him.","What decision do you need wisdom for?"],
+ ["Psalm 37:4","PSA.37.4","Delight thyself also in the LORD; and he shall give thee the desires of thine heart.","What does delighting in God mean to you today?"],
+ ["Matthew 11:28","MAT.11.28","Come unto me, all ye that labour and are heavy laden, and I will give you rest.","What is weighing on you that you can bring to Jesus?"],
+ ["2 Corinthians 5:17","2CO.5.17","Therefore if any man be in Christ, he is a new creature: old things are passed away; behold, all things are become new.","What old thing are you ready to let pass away?"],
+ ["Isaiah 58:11","ISA.58.11","And the LORD shall guide thee continually, and satisfy thy soul in drought, and make fat thy bones: and thou shalt be like a watered garden, and like a spring of water, whose waters fail not.","Where do you feel dry, and how has God watered you before?"],
+ ["Psalm 139:23-24","PSA.139.23-24","Search me, O God, and know my heart: try me, and know my thoughts: and see if there be any wicked way in me, and lead me in the way everlasting.","What would you like God to search in you today?"],
+ ["Joshua 1:9","JOS.1.9","Have not I commanded thee? Be strong and of a good courage; be not afraid, neither be thou dismayed: for the LORD thy God is with thee whithersoever thou goest.","Where do you need courage this week?"],
+ ["Romans 8:28","ROM.8.28","And we know that all things work together for good to them that love God, to them who are the called according to his purpose.","What hard thing might God be working for good?"],
+ ["Hebrews 11:1","HEB.11.1","Now faith is the substance of things hoped for, the evidence of things not seen.","What are you hoping for that you can't see yet?"]
+];
+const PRAYERS = [
+ ["Morning","Thank God for one thing and give Him your day."],
+ ["Midday","Pause. Ask for help with what's in front of you."],
+ ["Evening","Look back on the day. Confess, rest, and say thank you."]
+];
+const STAGES = [
+ ["Ready soil","Do any check-in today to plant this week's seed."],
+ ["Seed planted","Your seed is in the ground. Come back tomorrow to water it."],
+ ["First sprout","A tiny sprout has broken through."],
+ ["Seedling","Its first real leaves are out."],
+ ["Young plant","It's standing taller and stronger."],
+ ["Budding","Buds are forming."],
+ ["In bloom","The flowers have opened."],
+ ["Blossoming tree","A full tree in blossom. What a faithful week."]
+];
+const DAYNAMES = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+
+// ---------- Dates (local time) ----------
+const ymd = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const weekDates = d => { const m = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay()+6)%7)); return [...Array(7)].map((_,i)=>ymd(new Date(m.getFullYear(), m.getMonth(), m.getDate()+i))); };
+const dayNumber = d => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+
+// ---------- Storage ----------
+// days = { "2026-12-18": { d:"2026-12-18", v:true, p:[true,false,false], r:"text", t:1734500000000 } }
+const KEY = "selahseed.days.v1";
+let days = {};
+try { days = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch(e) { days = {}; }
+const saveLocal = () => { try { localStorage.setItem(KEY, JSON.stringify(days)); } catch(e) {} };
+
+const blank = d => ({ d, v:false, p:[false,false,false], r:"", t:0 });
+const engaged = x => !!x && (x.v || (x.p||[]).some(Boolean) || !!(x.r||"").trim());
+
+// ---------- Plant drawing ----------
+function leaf(x, y, dir, size){
+  const s = size, tip = x + dir*s;
+  return `<path d="M${x} ${y} Q${x+dir*s*.5} ${y-s*.55} ${tip} ${y-s*.2} Q${x+dir*s*.5} ${y+s*.25} ${x} ${y}Z" fill="var(--leaf2)" stroke="var(--leaf)" stroke-width="1.5"/>`;
+}
+function flower(x, y, r, open){
+  if(!open) return `<ellipse cx="${x}" cy="${y}" rx="${r*.55}" ry="${r*.8}" fill="var(--bloom)"/>`;
+  let s = "";
+  for(let i=0;i<5;i++){ const a = i*72*Math.PI/180; s += `<circle cx="${(x+Math.cos(a)*r*.7).toFixed(1)}" cy="${(y+Math.sin(a)*r*.7).toFixed(1)}" r="${r*.6}" fill="var(--bloom)"/>`; }
+  return s + `<circle cx="${x}" cy="${y}" r="${r*.45}" fill="var(--sun)"/>`;
+}
+function plantSVG(stage){
+  let s = `<ellipse cx="160" cy="250" rx="120" ry="26" fill="var(--soil)"/><ellipse cx="160" cy="244" rx="100" ry="16" fill="var(--soil2)"/>`;
+  if(stage === 1){
+    s += `<ellipse cx="160" cy="240" rx="9" ry="6" fill="#c08a4a" stroke="#5a3519" stroke-width="2"/><path d="M146 236q14 -10 28 0" fill="none" stroke="#5a3519" stroke-width="2" stroke-dasharray="3 3"/>`;
+  }
+  if(stage >= 2 && stage <= 6){
+    const h = [0,0,24,52,86,112,126][stage], top = 240 - h;
+    s += `<path d="M160 242 C156 ${240-h*.4} 164 ${240-h*.7} 160 ${top}" fill="none" stroke="var(--leaf)" stroke-width="${stage>3?5:3.5}" stroke-linecap="round"/>`;
+    const pairs = Math.min(stage-1, 4);
+    for(let i=0;i<pairs;i++){
+      const y = 240 - h*(0.3 + i*0.18), size = 14 + stage*3 - i*2;
+      s += leaf(160, y, -1, size) + leaf(160, y-6, 1, size);
+    }
+    if(stage === 2) s += leaf(160, top+2, -1, 12) + leaf(160, top+2, 1, 12);
+    if(stage >= 5){
+      const open = stage === 6;
+      s += flower(160, top-4, open?13:8, open);
+      s += `<path d="M160 ${top+40} q22 -8 30 -30 M160 ${top+52} q-24 -6 -32 -28" fill="none" stroke="var(--leaf)" stroke-width="3"/>`;
+      s += flower(190, top+10, open?10:6, open) + flower(128, top+24, open?10:6, open);
+    }
+  }
+  if(stage === 7){
+    s += `<path d="M150 244 C152 200 148 170 154 130 L166 130 C172 170 168 200 172 244Z" fill="#7b4b2a"/>`;
+    s += `<path d="M157 170 q-30 -20 -48 -40 M163 160 q30 -20 46 -44" fill="none" stroke="#7b4b2a" stroke-width="6" stroke-linecap="round"/>`;
+    [[160,100,62],[105,120,40],[215,118,40],[130,80,40],[192,78,42],[160,140,40]].forEach(([x,y,r]) => s += `<circle cx="${x}" cy="${y}" r="${r}" fill="var(--leaf)"/>`);
+    [[160,95,58],[110,115,34],[210,114,34]].forEach(([x,y,r]) => s += `<circle cx="${x-6}" cy="${y-8}" r="${r*.7}" fill="var(--leaf2)" opacity=".6"/>`);
+    [[120,90],[150,62],[190,70],[220,110],[100,128],[140,120],[180,128],[205,150],[118,152],[165,96],[230,92],[88,108],[150,150],[196,100]].forEach(([x,y]) => s += flower(x, y, 7, true));
+  }
+  return s;
+}
+
+// ---------- Render ----------
+const $ = id => document.getElementById(id);
+let lastStage = -1;
+
+function render(){
+  const now = new Date(), today = ymd(now), wk = weekDates(now);
+  const t = days[today] || blank(today);
+  const verse = VERSES[dayNumber(now) % VERSES.length];
+
+  $("today").textContent = now.toLocaleDateString(undefined, { weekday:"long", day:"numeric", month:"long" });
+
+  // Plant: one growth stage for each day this week (Mon-Sun) with any check-in
+  const watered = wk.filter(d => engaged(days[d])).length;
+  const stage = Math.min(watered, 7);
+  if(stage !== lastStage){
+    const art = $("plantArt");
+    art.innerHTML = plantSVG(stage);
+    if(lastStage !== -1){ art.classList.remove("grow"); void art.getBBox(); art.classList.add("grow"); }
+    lastStage = stage;
+  }
+  $("stageName").textContent = STAGES[stage][0];
+  $("stageSub").textContent = STAGES[stage][1] + (stage ? ` ${watered} of 7 days watered this week.` : "");
+  $("week").innerHTML = wk.map((d,i) => {
+    const cls = ["day", engaged(days[d]) ? "done" : "", d === today ? "today" : "", d > today ? "future" : ""].join(" ");
+    return `<div class="${cls}">${DAYNAMES[i]}<div class="dot"></div></div>`;
+  }).join("");
+
+  // Verse
+  $("verseText").textContent = verse[2];
+  $("verseRef").textContent = verse[0] + " (KJV)";
+  $("yvLink").href = `https://www.bible.com/bible/1/${verse[1]}.KJV`;
+  $("verseBtn").textContent = t.v ? "Read ✓" : "I've read it";
+  $("verseBtn").classList.toggle("on", t.v);
+  $("verseCard").classList.toggle("done", t.v);
+
+  // Prayers
+  const n = t.p.filter(Boolean).length;
+  $("prayerCount").textContent = n ? `${n} of 3 prayers today` : "Pray up to 3 times today";
+  $("prayerCard").classList.toggle("done", n > 0);
+  $("prayers").innerHTML = PRAYERS.map((p,i) =>
+    `<button class="prayer ${t.p[i] ? "on" : ""}" data-i="${i}" aria-pressed="${t.p[i]}"><span class="box"></span><div><b>${p[0]}</b><span>${p[1]}</span></div></button>`).join("");
+
+  // Reflection
+  $("reflQ").textContent = verse[3];
+  $("reflCard").classList.toggle("done", !!t.r.trim());
+  $("reflSaved").textContent = t.r.trim() ? "Saved for today" : "";
+}
+
+// ---------- Actions ----------
+let toastTimer;
+function toast(msg){ const el = $("toast"); el.textContent = msg; el.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 3200); }
+function water(){ const svg = $("plant"); svg.classList.remove("watering"); void svg.getBBox(); svg.classList.add("watering"); }
+
+function update(change){
+  const today = ymd(new Date());
+  const before = days[today] || blank(today);
+  const wasEngaged = engaged(before);
+  const next = { ...before, p:[...before.p], ...change, d:today, t:Date.now() };
+  days[today] = next;
+  saveLocal();
+  render();
+  if(!wasEngaged && engaged(next)){
+    water();
+    const st = Math.min(weekDates(new Date()).filter(d => engaged(days[d])).length, 7);
+    toast(st === 1 ? "Your seed is planted 🌱" : `Watered! Your plant grew: ${STAGES[st][0]}`);
+  } else if(change.v || change.r || (change.p && change.p.some((x,i)=>x && !before.p[i]))){
+    water();
+  }
+}
+
+$("verseBtn").addEventListener("click", () => { const t = days[ymd(new Date())]; update({ v: !(t && t.v) }); });
+$("prayers").addEventListener("click", e => {
+  const b = e.target.closest(".prayer"); if(!b) return;
+  const t = days[ymd(new Date())] || blank(ymd(new Date()));
+  const p = [...t.p]; p[+b.dataset.i] = !p[+b.dataset.i];
+  update({ p });
+});
+$("reflBtn").addEventListener("click", () => {
+  const r = $("refl").value.trim();
+  if(!r){ toast("Write a line or two first"); $("refl").focus(); return; }
+  update({ r });
+  toast("Reflection saved");
+});
+document.addEventListener("visibilitychange", () => { if(!document.hidden) { render(); fillReflection(); } });
+
+function fillReflection(){
+  const t = days[ymd(new Date())];
+  if(document.activeElement !== $("refl")) $("refl").value = t ? t.r : "";
+}
+
+render();
+fillReflection();
+
+// ---------- Installable app: offline support ----------
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
