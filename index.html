@@ -187,6 +187,21 @@ body[data-view=garden] .scene,body[data-view=settings] .scene{display:none}
 .pick form{display:flex;gap:6px;flex-wrap:wrap}
 .pick input{font:inherit;font-size:16px;min-height:36px;padding:4px 10px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);width:12em}
 .linkbtn{border:0;background:none;color:var(--leaf);font-weight:700;padding:8px 0;min-height:44px}
+.gentle{margin:-8px 0 14px;font-style:italic;color:var(--ink)}
+body:not([data-view=home]) .status-box .gentle{display:none}
+.keep{background:linear-gradient(180deg,var(--panel1),var(--sky2));border-radius:22px;padding:20px;margin-top:8px}
+.keep h2{margin:0 0 6px;text-align:center}
+.keeplist{margin-top:16px}.keeplist h2{text-align:left}
+.keep h3{font-family:Fraunces,Georgia,serif;font-size:20px;margin:14px 0 4px}
+#keepArt{width:100%;display:block}
+.keep-item{border-top:1px solid var(--line);padding:10px 0}
+.keep-item b{display:block}
+.keep-item p{margin:4px 0 0;font-style:italic}
+.flutter{animation:flutter 3.5s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes flutter{0%,100%{translate:0 0}50%{translate:-6px -8px}}
+.perch{animation:perch 4s ease-in-out infinite;transform-box:fill-box;transform-origin:bottom}
+@keyframes perch{0%,80%,100%{rotate:0deg}85%{rotate:-8deg}90%{rotate:0deg}}
+:root[data-season="3"] .scene{background:linear-gradient(180deg,light-dark(#F3EDD5,#1a2a3e),var(--sky2))}
 .note{color:var(--soft);font-size:14px;margin-top:20px}
 #toast{pointer-events:none;position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,120px);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-weight:700;transition:transform .35s;max-width:calc(100% - 32px);text-align:center;z-index:5}
 #toast.show{transform:translate(-50%,0)}
@@ -207,7 +222,7 @@ body[data-view=garden] .scene,body[data-view=settings] .scene{display:none}
 @keyframes drift{0%{transform:translate(0,-30px);opacity:0}20%{opacity:1}100%{transform:translate(-20px,40px);opacity:0}}
 #plant .fly{animation:fly 5s ease-in-out infinite}
 @keyframes fly{0%,100%{transform:translate(254px,160px)}50%{transform:translate(236px,130px) scale(.9,1)}}
-@media(prefers-reduced-motion:reduce){.sunning #rays line,.sunning #beam,.sunning #sun,.blooming .spark,.blooming .bonusG>:last-child{animation:none}#plant .pb,#plant .drift,#plant .fly{animation:none}.watering #cloud,.watering .drop,.grow{animation:none}#toast{transition:none}}
+@media(prefers-reduced-motion:reduce){.flutter,.perch{animation:none}.sunning #rays line,.sunning #beam,.sunning #sun,.blooming .spark,.blooming .bonusG>:last-child{animation:none}#plant .pb,#plant .drift,#plant .fly{animation:none}.watering #cloud,.watering .drop,.grow{animation:none}#toast{transition:none}}
 </style>
 </head>
 <body>
@@ -234,7 +249,7 @@ body[data-view=garden] .scene,body[data-view=settings] .scene{display:none}
       <g id="rays" stroke="#f6c453" stroke-width="3" stroke-linecap="round"><line x1="94" y1="60" x2="110" y2="60"/><line x1="89" y1="77" x2="103" y2="85"/><line x1="77" y1="89" x2="85" y2="103"/><line x1="60" y1="94" x2="60" y2="110"/><line x1="43" y1="89" x2="35" y2="103"/><line x1="31" y1="77" x2="17" y2="85"/><line x1="26" y1="60" x2="10" y2="60"/><line x1="31" y1="43" x2="17" y2="35"/><line x1="43" y1="31" x2="35" y2="17"/><line x1="60" y1="26" x2="60" y2="10"/><line x1="77" y1="31" x2="85" y2="17"/><line x1="89" y1="43" x2="103" y2="35"/></g>
       <path id="beam" d="M60 60 L130 250 L200 250Z" fill="#f6c453"/>
       <g id="sun"><circle cx="60" cy="60" r="46" fill="url(#gSun)"/><circle cx="60" cy="60" r="24" style="fill:var(--sunc)"/></g>
-      <g id="plantArt"></g>
+      <g id="seasonArt"></g><g id="plantArt"></g><g id="visitors"></g>
       <g id="cloud" fill="#cfd8e3">
           <circle cx="125" cy="52" r="24"/><circle cx="160" cy="40" r="32"/><circle cx="198" cy="50" r="26"/><circle cx="228" cy="58" r="18"/>
           <rect x="105" y="52" width="140" height="24" rx="12"/>
@@ -246,6 +261,7 @@ body[data-view=garden] .scene,body[data-view=settings] .scene{display:none}
       <div class="date" id="today"></div>
       <div class="status" id="stageName"></div>
       <p class="sub" id="stageSub"></p>
+      <p class="gentle" id="gentle"></p>
       <div class="week" id="week"></div>
     </div>
   </div>
@@ -301,6 +317,10 @@ body[data-view=garden] .scene,body[data-view=settings] .scene{display:none}
   </section>
 
   <section class="view" id="view-garden" hidden>
+    <section class="keep">
+      <h2 id="seasonTitle">Your garden</h2>
+      <svg id="keepArt" viewBox="0 0 360 170" role="img" aria-label="Your keepsake garden"></svg>
+    </section>
   <section class="garden" id="garden" aria-labelledby="gardenTitle">
     <div class="ghead">
       <button class="nav" id="gPrev" aria-label="Previous month">‹</button>
@@ -313,6 +333,10 @@ body[data-view=garden] .scene,body[data-view=settings] .scene{display:none}
     <div class="row" style="justify-content:center;margin-top:16px"><button class="btn main" id="storyBtn">Read this month's story</button></div>
     <article class="weekdetail story" id="story" hidden></article>
   </section>
+    <section class="keep keeplist">
+      <h2>Keepsakes</h2>
+      <div id="keepList"></div>
+    </section>
   </section>
 
   <section class="view" id="view-settings" hidden>
@@ -775,6 +799,11 @@ function update(change){
   render();
   if(typeof renderGarden === "function") renderGarden();
   if(typeof renderJournal === "function") renderJournal();
+  if(typeof renderExtras === "function"){
+    const got = Object.keys(renderExtras()), fresh = got.filter(id => !keepsSeen.includes(id));
+    keepsSeen = got;
+    if(fresh.length){ const k = KEEPSAKES.find(x => x.id === fresh[0]); setTimeout(() => toast(`A keepsake appeared in your garden: ${k.name}`), 3400); }
+  }
   const g = weekGrowth(wk, true);
   let msg = "";
   if(change.v && !before.v){ sunlight(); playBird(.2); msg = "Sunlight for your plant"; }
@@ -800,7 +829,7 @@ $("reflBtn").addEventListener("click", () => {
   if(!r){ toast("Write a line or two first"); $("refl").focus(); return; }
   update({ r });
 });
-document.addEventListener("visibilitychange", () => { if(!document.hidden) { render(); fillReflection(); } });
+document.addEventListener("visibilitychange", () => { if(!document.hidden) { render(); fillReflection(); if(typeof renderExtras === "function") renderExtras(); } });
 
 function fillReflection(){
   const t = days[ymd(new Date())];
@@ -1063,6 +1092,119 @@ $("setBirds").addEventListener("click", () => { settings.birds = !settings.birds
 addEventListener("pointerdown", () => { if(audio()) scheduleAmbient(); }, { once: true });
 renderSettings();
 
+
+// ---------- Living streaks, grace days, seasons and keepsakes ----------
+// No numbers are shown: the garden itself shows faithfulness.
+const addDays = (k, n) => { const d = parseKey(k); return ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)); };
+const weekOf = k => weekDates(parseKey(k))[0];
+// Consecutive days of visits ending today (or yesterday, since today isn't over).
+// Grace: one missed day in any Mon-Sun week doesn't break the run.
+function streakInfo(){
+  const today = ymd(new Date()), first = Object.keys(days).filter(k => engaged(days[k])).sort()[0];
+  if(!first) return { run: 0, graceNow: false };
+  let k = engaged(days[today]) ? today : addDays(today, -1), run = 0, graceNow = false;
+  const graced = {};
+  for(let i=0;i<800 && k >= first;i++){
+    if(engaged(days[k])) run++;
+    else if(!graced[weekOf(k)]){ graced[weekOf(k)] = true; if(i <= 1) graceNow = true; }
+    else break;
+    k = addDays(k, -1);
+  }
+  return { run, graceNow };
+}
+// Season from visits in the last 30 days: early spring, spring, late spring, summer bloom.
+const SEASONS = [["Early spring","The ground is waking up."],["Spring","Wildflowers are coming up around your plant."],["Late spring","Your garden is full of colour."],["Summer bloom","Your garden is in full summer bloom."]];
+function seasonLevel(){
+  const today = ymd(new Date()); let n = 0;
+  for(let i=0;i<30;i++) if(engaged(days[addDays(today, -i)])) n++;
+  return n >= 24 ? 3 : n >= 16 ? 2 : n >= 8 ? 1 : 0;
+}
+function wildflowers(level){
+  if(!level) return "";
+  const spots = [[52,262],[270,262],[78,270],[244,272],[34,248],[290,246],[104,276],[218,278],[20,262],[304,262],[130,280],[192,281]];
+  const cols = ["#f07a98","#f6c453","#ffffff","#b79ce0"];
+  const n = [0,4,8,12][level]; let s = "";
+  for(let i=0;i<n;i++){
+    const [x,y] = spots[i], c = cols[i % 4], h = 10 + (i % 3) * 4;
+    s += `<path d="M${x} ${y} q-1 ${-h/2} 1 ${-h}" stroke="#4f9a5c" stroke-width="1.5" fill="none"/>`;
+    for(let j=0;j<5;j++){ const a = j*72*Math.PI/180; s += `<circle cx="${(x+1+Math.cos(a)*2.6).toFixed(1)}" cy="${(y-h+Math.sin(a)*2.6).toFixed(1)}" r="2.1" fill="${c}"/>`; }
+    s += `<circle cx="${x+1}" cy="${y-h}" r="1.3" fill="#e09a2b"/>`;
+  }
+  return s;
+}
+// Visitors for a living streak: they come with steady days and fly off after a break (nothing is lost).
+const butterfly = (x, y, c) => `<g class="flutter" transform="translate(${x} ${y})"><path d="M0 0 C-9 -12 -18 -3 -11 4 C-16 9 -5 14 0 4 C5 14 16 9 11 4 C18 -3 9 -12 0 0Z" fill="${c}"/><path d="M0 -4 v11" stroke="#5a3519" stroke-width="1.8"/></g>`;
+const bird = (x, y, flip) => `<g class="perch" transform="translate(${x} ${y}) scale(${flip ? -1 : 1} 1)"><path d="M-12 -2 L-20 -6 L-18 2Z" fill="#6b4f3a"/><ellipse cx="0" cy="0" rx="13" ry="9" fill="#8a6a50"/><ellipse cx="2" cy="3" rx="8" ry="5" fill="#e9b48a"/><circle cx="10" cy="-7" r="6.5" fill="#8a6a50"/><circle cx="12" cy="-8" r="1.3" fill="#1d1d1d"/><path d="M16 -7 L21 -5.5 L16 -4.5Z" fill="#e0a13a"/><path d="M-2 9 v5 M3 9 v5" stroke="#5a3519" stroke-width="1.4"/></g>`;
+function visitorsSVG(run, stage){
+  let s = "";
+  if(run >= 3) s += butterfly(stage === 7 ? 60 : 232, stage === 7 ? 190 : 168, "#f3b23c");
+  if(run >= 7) s += stage === 7 ? bird(214, 96, false) : bird(262, 236, true);
+  if(run >= 14) s += butterfly(stage === 7 ? 268 : 96, stage === 7 ? 70 : 150, "#8fb7e8");
+  if(run >= 21) s += stage === 7 ? bird(116, 108, true) : bird(58, 238, false);
+  return s;
+}
+function visitorWords(run, graceNow){
+  const who = run >= 21 ? "Two birds and two butterflies have made your garden their home." : run >= 14 ? "A bird and two butterflies are staying close." : run >= 7 ? "A bird has come to rest in your garden." : run >= 3 ? "A butterfly has come to visit." : "";
+  return who + (graceNow && run ? " Yesterday was a rest day, and they waited for you." : "");
+}
+
+// Keepsakes: lasting garden pieces earned once, each with a short verse (KJV).
+const KEEPSAKES = [
+  { id:"stones", name:"Stepping stones", ref:"Isaiah 30:21", text:"This is the way, walk ye in it.", why:"Your first visit" },
+  { id:"bench", name:"Garden bench", ref:"Matthew 11:28", text:"Come unto me, all ye that labour and are heavy laden, and I will give you rest.", why:"Your first full week of visits" },
+  { id:"lantern", name:"Lantern", ref:"Psalm 119:105", text:"Thy word is a lamp unto my feet, and a light unto my path.", why:"Seven reflections written" },
+  { id:"birdbath", name:"Birdbath", ref:"Isaiah 58:11", text:"Thou shalt be like a watered garden, and like a spring of water, whose waters fail not.", why:"Your first blossoming tree" },
+  { id:"chime", name:"Wind chime", ref:"Philippians 4:6", text:"In every thing by prayer and supplication with thanksgiving let your requests be made known unto God.", why:"Many prayers prayed" },
+  { id:"arch", name:"Rose arch", ref:"Lamentations 3:23", text:"They are new every morning: great is thy faithfulness.", why:"A first month of returning" },
+  { id:"birdhouse", name:"Bird house", ref:"Psalm 84:3", text:"Yea, the sparrow hath found an house, and the swallow a nest for herself.", why:"A season spent in the Word" }
+];
+function earnedKeepsakes(){
+  const ks = Object.keys(days).filter(k => engaged(days[k])).sort(), got = {};
+  if(!ks.length) return got;
+  got.stones = ks[0];
+  let refl = 0, pray = 0, scr = 0; const weeksSeen = [];
+  for(const k of ks){
+    const x = days[k];
+    if(didReflect(x) && ++refl === 7) got.lantern = k;
+    pray += (x.p||[]).filter(Boolean).length; if(pray >= 21 && !got.chime) got.chime = k;
+    if(didScripture(x) && ++scr === 30) got.birdhouse = k;
+    const w = weekOf(k); if(!weeksSeen.includes(w)){ weeksSeen.push(w); if(weeksSeen.length === 4) got.arch = k; }
+    const wk = weekDates(parseKey(k));
+    if(!got.bench && k === wk[6] && wk.every(d => engaged(days[d]))) got.bench = k;
+    if(!got.birdbath){ const upTo = wk.filter(d => d <= k); if(weekGrowth(upTo, false).stage === 7) got.birdbath = k; }
+  }
+  return got;
+}
+function keepsakeSVG(id){
+  switch(id){
+    case "stones": return [[150,160,16],[182,152,14],[208,160,15],[236,152,13],[118,154,13]].map(([x,y,r]) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.42}" fill="#b9b2a5" stroke="#8f887c" stroke-width="1"/>`).join("");
+    case "bench": return `<g transform="translate(232 104)"><rect x="0" y="16" width="62" height="6" rx="2" fill="#8a5a36"/><rect x="0" y="2" width="62" height="5" rx="2" fill="#9b6a42"/><rect x="0" y="9" width="62" height="4" rx="2" fill="#9b6a42"/><rect x="4" y="22" width="5" height="16" fill="#6b4024"/><rect x="53" y="22" width="5" height="16" fill="#6b4024"/><rect x="4" y="0" width="4" height="18" fill="#6b4024"/><rect x="54" y="0" width="4" height="18" fill="#6b4024"/></g>`;
+    case "lantern": return `<g transform="translate(320 60)"><rect x="-2" y="20" width="4" height="62" fill="#3a3a3a"/><path d="M-10 6 h20 l-3 16 h-14z" fill="#3a3a3a"/><rect x="-7" y="8" width="14" height="12" rx="2" fill="#f6d27a"/><circle cx="0" cy="14" r="16" fill="#f6d27a" opacity=".25"/><path d="M-8 6 l8 -7 l8 7z" fill="#3a3a3a"/></g>`;
+    case "birdbath": return `<g transform="translate(52 96)"><path d="M-6 40 h12 l-2 -26 h-8z" fill="#c9c2b6"/><ellipse cx="0" cy="40" rx="14" ry="4" fill="#b9b2a5"/><path d="M-24 12 q24 14 48 0z" fill="#c9c2b6"/><ellipse cx="0" cy="12" rx="24" ry="5" fill="#8fc3e6"/></g>`;
+    case "chime": return `<g transform="translate(200 42)"><path d="M-12 0 h24" stroke="#8a5a36" stroke-width="3" stroke-linecap="round"/>${[-9,-3,3,9].map((x,i) => `<path d="M${x} 0 v${10+i*4}" stroke="#777" stroke-width="1"/><rect x="${x-1.6}" y="${10+i*4}" width="3.2" height="${14-i*2}" rx="1.5" fill="#c0c7cc"/>`).join("")}</g>`;
+    case "arch": return `<g transform="translate(180 30)" fill="none"><path d="M-30 112 V40 A30 30 0 0 1 30 40 V112" stroke="#8a5a36" stroke-width="5"/><path d="M-30 100 V40 A30 30 0 0 1 30 40 V100" stroke="#4f9a5c" stroke-width="3" stroke-dasharray="6 5"/>${[[-30,60],[-30,86],[-22,20],[0,10],[22,20],[30,60],[30,90]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="4.5" fill="#f07a98"/>`).join("")}</g>`;
+    case "birdhouse": return `<g transform="translate(110 50)"><rect x="-2" y="28" width="4" height="64" fill="#6b4024"/><rect x="-13" y="8" width="26" height="24" fill="#d8a46b"/><path d="M-17 10 L0 -6 L17 10z" fill="#9b4f3a"/><circle cx="0" cy="19" r="4.5" fill="#4a2f1e"/></g>`;
+  }
+  return "";
+}
+function renderExtras(){
+  const { run, graceNow } = streakInfo(), lvl = seasonLevel();
+  const stage = lastStage < 0 ? 1 : lastStage;
+  $("visitors").innerHTML = visitorsSVG(run, stage);
+  $("seasonArt").innerHTML = wildflowers(lvl);
+  document.documentElement.dataset.season = lvl;
+  $("gentle").textContent = [SEASONS[lvl][1], visitorWords(run, graceNow)].filter(Boolean).join(" ");
+  // Keepsake garden on My Garden
+  const got = earnedKeepsakes(), have = KEEPSAKES.filter(k => got[k.id]);
+  $("seasonTitle").textContent = SEASONS[lvl][0];
+  $("keepArt").innerHTML = `<rect x="0" y="134" width="360" height="36" fill="#9fbf86" opacity=".55"/><path d="M0 136 Q90 126 180 134 T360 132 V170 H0z" fill="#86ad6d" opacity=".6"/>`
+    + have.map(k => `<g class="ks" data-id="${k.id}">${keepsakeSVG(k.id)}</g>`).join("")
+    + `<g transform="translate(20 -118)">${wildflowers(lvl)}</g>`;
+  $("keepList").innerHTML = have.length ? have.map(k => `<div class="keep-item"><b>${k.name}</b><span class="vref">${k.why} · ${esc(longDate(got[k.id]))}</span><p>“${k.text}” <span class="vref">${k.ref}</span></p></div>`).join("")
+    : `<p class="sub">Keepsakes appear here as your garden grows: stepping stones, a bench, a lantern and more.</p>`;
+  return got;
+}
+
 // ---------- Navigation (Home, Scripture, Prayer, Reflection, My Garden, Settings) ----------
 const VIEWS = ["home","scripture","prayer","reflection","garden","settings"];
 function route(){
@@ -1083,6 +1225,7 @@ function renderJournal(){
     : `<p class="sub">Your saved reflections will gather here.</p>`;
 }
 renderJournal();
+let keepsSeen = Object.keys(renderExtras());
 
 // ---------- Favourites list with theme sub-tabs ----------
 function renderFavs(){
