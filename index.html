@@ -202,7 +202,7 @@ body[data-view=garden] .scene,body[data-view=settings] .scene{display:none}
 <header class="topbar">
   <div class="wrap top">
     <a class="brand" href="#home" aria-label="Selah Seed home"><svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="44" r="33" fill="#d9e5c8"/><path d="M51 90 C49 70 52 50 48 22" fill="none" stroke="#3f6b45" stroke-width="3.2" stroke-linecap="round"/><path d="M48 40 C40 26 26 22 14 26 C20 40 36 44 48 40Z" fill="#7a9e63"/><path d="M49 28 C58 14 74 10 86 14 C80 30 62 34 49 28Z" fill="#4f7a4f"/><path d="M51 62 C60 52 74 50 84 54 C76 66 62 68 51 62Z" fill="#9bb980"/><path d="M22 91 Q50 84 78 91" fill="none" stroke="#a0855b" stroke-width="2.4" stroke-linecap="round"/></svg><div><h1>Selah Seed</h1><p class="tagline">Pause. Reflect. Grow.</p></div></a>
-    <a class="gear" href="#settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></a>
+    <a class="gear" href="#settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.72 9.22 L22.37 9.82 L22.37 14.18 L19.72 14.78 L19.42 15.49 L20.88 17.79 L17.79 20.88 L15.49 19.42 L14.78 19.72 L14.18 22.37 L9.82 22.37 L9.22 19.72 L8.51 19.42 L6.21 20.88 L3.12 17.79 L4.58 15.49 L4.28 14.78 L1.63 14.18 L1.63 9.82 L4.28 9.22 L4.58 8.51 L3.12 6.21 L6.21 3.12 L8.51 4.58 L9.22 4.28 L9.82 1.63 L14.18 1.63 L14.78 4.28 L15.49 4.58 L17.79 3.12 L20.88 6.21 L19.42 8.51Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></a>
   </div>
 </header>
 
@@ -319,8 +319,10 @@ body[data-view=garden] .scene,body[data-view=settings] .scene{display:none}
       <select id="setYv"><option value="same">Same as above</option><option value="NIV">New International Version (NIV)</option><option value="ESV">English Standard Version (ESV)</option><option value="NLT">New Living Translation (NLT)</option><option value="NKJV">New King James Version (NKJV)</option><option value="AMP">Amplified Bible (AMP)</option></select></div>
     <div class="set"><label for="setTheme">Theme</label>
       <select id="setTheme"><option value="auto">Match my phone</option><option value="light">Light, warm and bright</option><option value="dark">Dark</option></select></div>
-    <div class="set"><label for="setSound">Sounds for rain and growth</label>
+    <div class="set"><label for="setSound">Sounds for rain, birds and growth</label>
       <button class="btn" id="setSound" aria-pressed="true">On</button></div>
+    <div class="set"><label for="setBirds">Background birdsong, now and then</label>
+      <button class="btn" id="setBirds" aria-pressed="true">On</button></div>
   </section>
   <p class="note" id="syncNote">Your check-ins are saved privately on this device.</p>
 
@@ -411,7 +413,7 @@ const STAGES = [
 const DAYNAMES = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 // ---------- Settings ----------
 const SKEY = "selahseed.settings.v1";
-let settings = { ver:"KJV", yv:"same", sound:true, theme:"auto" };
+let settings = { ver:"KJV", yv:"same", sound:true, birds:true, theme:"auto" };
 try { settings = { ...settings, ...(JSON.parse(localStorage.getItem(SKEY) || "{}") || {}) }; } catch(e) {}
 if(!VERSIONS[settings.ver]) settings.ver = "KJV";
 function applyTheme(){
@@ -427,46 +429,113 @@ const verseText = i => settings.ver === "KJV" ? VERSES[i][2] : TEXTS[settings.ve
 const yvUrl = i => { const v = settings.yv === "same" || !YV_IDS[settings.yv] ? settings.ver : settings.yv; return `https://www.bible.com/bible/${YV_IDS[v]}/${VERSES[i][1]}.${v}`; };
 
 // ---------- Sounds (made in the browser, no audio files) ----------
-let actx = null;
+// Calm rain and gentle birdsong, each in four variations, shuffled so the same one rarely repeats.
+let actx = null, master = null;
 function audio(){
   if(!settings.sound) return null;
-  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if(actx.state === "suspended") actx.resume(); return actx; } catch(e) { return null; }
+  try {
+    if(!actx){ actx = new (window.AudioContext || window.webkitAudioContext)(); master = actx.createGain(); master.gain.value = 2.2; master.connect(actx.destination); }
+    if(actx.state === "suspended") actx.resume();
+    return actx;
+  } catch(e) { return null; }
 }
-function playRain(){
-  // Soft, low rain: smoothed noise through gentle filters, slow fade in and out, a few quiet drops.
+let noiseBuf = null;
+function noise(a){
+  if(noiseBuf) return noiseBuf;
+  noiseBuf = a.createBuffer(1, a.sampleRate * 2, a.sampleRate);
+  const d = noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i] = Math.random()*2 - 1;
+  return noiseBuf;
+}
+const rand = (a, b) => a + Math.random()*(b - a);
+function out(a, pan){ // a gain node routed through a gentle stereo position
+  const g = a.createGain();
+  if(a.createStereoPanner){ const p = a.createStereoPanner(); p.pan.value = pan; g.connect(p).connect(master); } else g.connect(master);
+  return g;
+}
+// One raindrop: a tiny burst of filtered noise (crisp, no rumble).
+function drop(a, t, freq, vol, len, pan){
+  const src = a.createBufferSource(); src.buffer = noise(a); 
+  const bp = a.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = freq; bp.Q.value = 2.5;
+  const g = out(a, pan); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .002); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+  src.connect(bp).connect(g); src.start(t, Math.random()*1.5, len + .02);
+}
+// A soft "plop" for bigger drops landing on leaves or soil.
+function plop(a, t, vol, pan){
+  const o = a.createOscillator(), g = out(a, pan), f = rand(380, 700);
+  o.type = "sine"; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f*.55, t + .09);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + .12);
+  o.connect(g); o.start(t); o.stop(t + .14);
+}
+// Very quiet high "hiss" of distant rain, faded in and out (kept high so it never sounds like wind).
+function patter(a, t, len, vol){
+  const src = a.createBufferSource(); src.buffer = noise(a); src.loop = true;
+  const hp = a.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 4200;
+  const lp = a.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 9000;
+  const g = out(a, 0); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 1); g.gain.setValueAtTime(vol, t + len - 1.2); g.gain.linearRampToValueAtTime(0, t + len);
+  src.connect(hp).connect(lp).connect(g); src.start(t); src.stop(t + len + .1);
+}
+const RAINS = [
+  // Light drizzle: sparse, delicate drops
+  (a, t) => { for(let i=0;i<55;i++) drop(a, t + rand(0, 3.2) * Math.sqrt(Math.random()) * 1.2, rand(2500, 6000), rand(.02, .05), rand(.015, .03), rand(-.7, .7)); },
+  // Gentle shower: steady drops with a soft distant patter
+  (a, t) => { patter(a, t, 3.6, .012); for(let i=0;i<110;i++) drop(a, t + rand(.2, 3.4), rand(2000, 7000), rand(.015, .04), rand(.01, .025), rand(-.8, .8)); },
+  // Rain on leaves: softer, lower drops and a few plops
+  (a, t) => { for(let i=0;i<70;i++) drop(a, t + rand(0, 3.4), rand(1200, 2800), rand(.02, .045), rand(.02, .04), rand(-.6, .6)); for(let i=0;i<8;i++) plop(a, t + rand(.3, 3.2), rand(.02, .035), rand(-.5, .5)); },
+  // Big slow drops: a calm, spacious rain
+  (a, t) => { patter(a, t, 3.4, .007); for(let i=0;i<16;i++) plop(a, t + rand(.1, 3.2), rand(.025, .045), rand(-.7, .7)); for(let i=0;i<30;i++) drop(a, t + rand(.1, 3.2), rand(3000, 6000), rand(.012, .03), .02, rand(-.7, .7)); }
+];
+// A bird note: a sine whistle that glides between pitches.
+function note(a, t, f1, f2, len, vol, pan, vib = 0){
+  const o = a.createOscillator(), g = out(a, pan);
+  o.type = "sine"; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + len);
+  if(vib){ const l = a.createOscillator(), lg = a.createGain(); l.frequency.value = vib; lg.gain.value = f1 * .04; l.connect(lg).connect(o.frequency); l.start(t); l.stop(t + len); }
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(.02, len/3)); g.gain.setValueAtTime(vol, t + len*.6); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+  o.connect(g); o.start(t); o.stop(t + len + .02);
+}
+const BIRDS = [
+  // Two-note whistle, sung twice
+  (a, t, p, v) => { [0, .9].forEach(d => { note(a, t+d, 3300, 3250, .22, v, p); note(a, t+d+.28, 2600, 2550, .3, v, p); }); },
+  // Short sweet trill
+  (a, t, p, v) => { for(let i=0;i<7;i++) note(a, t + i*.075, 4400, 3600, .06, v*.8, p); note(a, t+.6, 3000, 3900, .18, v, p); },
+  // Rising and falling warble
+  (a, t, p, v) => { [[2800,3600],[3600,3100],[3100,4000],[4000,3300]].forEach(([f1,f2], i) => note(a, t + i*.17, f1, f2, .15, v, p, 18)); },
+  // A few soft chirps, like a sparrow nearby
+  (a, t, p, v) => { [0,.22,.42,1.1,1.3].forEach(d => note(a, t + d, rand(4200, 4800), rand(3000, 3400), .07, v*.9, p)); }
+];
+// Shuffle bags so each sound plays before any repeats.
+function bag(n){ let q = []; return () => { if(!q.length) q = [...Array(n).keys()].sort(() => Math.random() - .5); return q.pop(); }; }
+const nextRain = bag(RAINS.length), nextBird = bag(BIRDS.length);
+function playRain(){ const a = audio(); if(!a) return; RAINS[nextRain()](a, a.currentTime + .05); }
+function playBird(delay = 0, count = 1){
   const a = audio(); if(!a) return;
-  const t = a.currentTime, len = 3.2;
-  const buf = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = buf.getChannelData(0);
-  let last = 0;
-  for(let i=0;i<d.length;i++){ last = last*.92 + (Math.random()*2 - 1)*.08; d[i] = last * 3; }
-  const src = a.createBufferSource(); src.buffer = buf;
-  const lp = a.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 900;
-  const hp = a.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 180;
-  const g = a.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.03, t+.9); g.gain.setValueAtTime(.03, t+1.9); g.gain.linearRampToValueAtTime(0, t+len);
-  src.connect(hp).connect(lp).connect(g).connect(a.destination); src.start(t);
-  for(let i=0;i<6;i++){
-    const o = a.createOscillator(), og = a.createGain(), st = t + .6 + Math.random()*2;
-    o.type = "sine"; o.frequency.setValueAtTime(700 + Math.random()*500, st); o.frequency.exponentialRampToValueAtTime(380, st+.12);
-    og.gain.setValueAtTime(0, st); og.gain.linearRampToValueAtTime(.008, st+.01); og.gain.exponentialRampToValueAtTime(.0001, st+.16);
-    o.connect(og).connect(a.destination); o.start(st); o.stop(st+.18);
-  }
+  for(let i=0;i<count;i++) BIRDS[nextBird()](a, a.currentTime + .05 + delay + i*rand(1.4, 2.2), rand(-.6, .6), rand(.018, .03));
 }
 function playChime(){
   const a = audio(); if(!a) return;
   const t = a.currentTime + .2;
   [523.25, 659.25, 783.99, 1046.5].forEach((fq, i) => {
-    const o = a.createOscillator(), g = a.createGain(), st = t + i*.16;
+    const o = a.createOscillator(), g = out(a, 0), st = t + i*.16;
     o.type = "sine"; o.frequency.value = fq;
-    g.gain.setValueAtTime(0, st); g.gain.linearRampToValueAtTime(.08, st+.02); g.gain.exponentialRampToValueAtTime(.0001, st+1.4);
-    o.connect(g).connect(a.destination); o.start(st); o.stop(st+1.5);
+    g.gain.setValueAtTime(0, st); g.gain.linearRampToValueAtTime(.06, st+.02); g.gain.exponentialRampToValueAtTime(.0001, st+1.4);
+    o.connect(g); o.start(st); o.stop(st+1.5);
   });
 }
 function playTick(){
   const a = audio(); if(!a) return;
-  const t = a.currentTime, o = a.createOscillator(), g = a.createGain();
+  const t = a.currentTime, o = a.createOscillator(), g = out(a, 0);
   o.type = "triangle"; o.frequency.value = 880;
-  g.gain.setValueAtTime(.06, t); g.gain.exponentialRampToValueAtTime(.0001, t+.25);
-  o.connect(g).connect(a.destination); o.start(t); o.stop(t+.3);
+  g.gain.setValueAtTime(.04, t); g.gain.exponentialRampToValueAtTime(.0001, t+.25);
+  o.connect(g); o.start(t); o.stop(t+.3);
+}
+// Background birdsong: now and then, one (sometimes two) birds while the app is open.
+let ambientTimer = null;
+function scheduleAmbient(){
+  clearTimeout(ambientTimer);
+  if(!settings.sound || !settings.birds) return;
+  ambientTimer = setTimeout(() => {
+    if(!document.hidden && actx && actx.state === "running") playBird(0, Math.random() < .25 ? 2 : 1);
+    scheduleAmbient();
+  }, rand(25000, 60000));
 }
 const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const esc = t => String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -671,10 +740,10 @@ function update(change){
   if(typeof renderJournal === "function") renderJournal();
   const g = weekGrowth(wk, true);
   let msg = "";
-  if(change.v && !before.v){ sunlight(); playTick(); msg = "Sunlight for your plant"; }
-  if(change.p && change.p.some((x,i) => x && !before.p[i])){ water(); playRain(); msg = "Your plant is watered"; }
+  if(change.v && !before.v){ sunlight(); playBird(.2); msg = "Sunlight for your plant"; }
+  if(change.p && change.p.some((x,i) => x && !before.p[i])){ water(); playRain(); if(Math.random() < .35) playBird(2.8); msg = "Your plant is watered"; }
   if("r" in change && change.r.trim() && change.r.trim() !== (before.r||"").trim()){
-    bloom(); playTick();
+    bloom(); playTick(); playBird(.6);
     msg = didReflect(before) ? "Reflection updated" : (g.stage >= 5 ? "A new blossom opened" : "A new leaf grew");
   }
   if(dayScore(next) >= 1 && dayScore(before) < 1) msg = "All three done today. Your plant is thriving";
@@ -939,11 +1008,17 @@ function renderSettings(){
   $("setVer").value = settings.ver; $("setYv").value = settings.yv;
   $("setSound").textContent = settings.sound ? "On" : "Off";
   $("setSound").classList.toggle("on", settings.sound); $("setSound").setAttribute("aria-pressed", settings.sound);
+  $("setBirds").textContent = settings.birds ? "On" : "Off";
+  $("setBirds").classList.toggle("on", settings.birds); $("setBirds").setAttribute("aria-pressed", settings.birds);
+  $("setBirds").disabled = !settings.sound;
 }
 $("setTheme").addEventListener("change", e => { settings.theme = e.target.value; saveSettings(); applyTheme(); });
 $("setVer").addEventListener("change", e => { settings.ver = e.target.value; saveSettings(); render(); renderStory(); });
 $("setYv").addEventListener("change", e => { settings.yv = e.target.value; saveSettings(); render(); renderStory(); });
-$("setSound").addEventListener("click", () => { settings.sound = !settings.sound; saveSettings(); renderSettings(); if(settings.sound) playChime(); });
+$("setSound").addEventListener("click", () => { settings.sound = !settings.sound; saveSettings(); renderSettings(); if(settings.sound) playChime(); scheduleAmbient(); });
+$("setBirds").addEventListener("click", () => { settings.birds = !settings.birds; saveSettings(); renderSettings(); if(settings.birds) playBird(); scheduleAmbient(); });
+// Sound can only start after a tap, so wake the audio on the first tap and begin the background birds.
+addEventListener("pointerdown", () => { if(audio()) scheduleAmbient(); }, { once: true });
 renderSettings();
 
 // ---------- Navigation (Home, Scripture, Prayer, Reflection, My Garden, Settings) ----------
