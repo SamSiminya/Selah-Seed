@@ -1,6 +1,6 @@
 // Selah Seed service worker: keeps the app working offline.
 // Bump VERSION whenever app files change so phones pick up the new version.
-const VERSION = "selah-seed-v13";
+const VERSION = "selah-seed-v14";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
