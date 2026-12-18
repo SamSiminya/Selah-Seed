@@ -71,21 +71,22 @@ a{color:var(--leaf);font-weight:700}
 textarea{width:100%;min-height:130px;font:16px/1.5 inherit;font-family:inherit;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
 .q{font-weight:700}
 .saved{color:var(--soft);font-size:14px}
+.remind{margin-top:16px}.remind ol{margin:8px 0;padding-left:22px}.remind li{margin:4px 0}
 .note{color:var(--soft);font-size:14px;margin-top:20px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,120px);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-weight:700;transition:transform .35s;max-width:calc(100% - 32px);text-align:center;z-index:5}
 #toast.show{transform:translate(-50%,0)}
 
-/* watering animation */
-#can{opacity:0;transform-origin:250px 70px}
-.watering #can{animation:can 2.2s ease-in-out}
+/* rain animation when the plant is watered */
+#cloud{opacity:0;transform-origin:170px 55px}
+.watering #cloud{animation:cloud 3s ease-in-out}
 .drop{opacity:0}
-.watering .drop{animation:drop .7s linear 3;animation-delay:var(--d)}
-@keyframes can{0%{opacity:0;transform:translate(30px,-10px) rotate(0)}15%{opacity:1;transform:translate(0,0) rotate(0)}30%,80%{opacity:1;transform:rotate(-28deg)}100%{opacity:0;transform:translate(30px,-10px) rotate(0)}}
-@keyframes drop{0%{opacity:0;transform:translateY(0)}20%{opacity:1}100%{opacity:0;transform:translateY(120px)}}
+.watering .drop{animation:drop .65s linear 3;animation-delay:var(--d)}
+@keyframes cloud{0%{opacity:0;transform:translateX(-40px) scale(.9)}15%,80%{opacity:1;transform:none}100%{opacity:0;transform:translateX(40px)}}
+@keyframes drop{0%{opacity:0;transform:translateY(0)}15%{opacity:.9}100%{opacity:0;transform:translateY(160px)}}
 .grow{animation:grow .9s ease-out}
 @keyframes grow{from{transform:scale(.85);opacity:.4}to{transform:scale(1);opacity:1}}
 #plantArt{transform-origin:160px 240px}
-@media(prefers-reduced-motion:reduce){.watering #can,.watering .drop,.grow{animation:none}#toast{transition:none}}
+@media(prefers-reduced-motion:reduce){.watering #cloud,.watering .drop,.grow{animation:none}#toast{transition:none}}
 </style>
 </head>
 <body>
@@ -99,18 +100,11 @@ textarea{width:100%;min-height:130px;font:16px/1.5 inherit;font-family:inherit;p
       <svg id="plant" viewBox="0 0 320 300" role="img" aria-label="Your plant this week">
         <g id="sun"><circle cx="60" cy="60" r="26" fill="#f3b23c" opacity=".85"/></g>
         <g id="plantArt"></g>
-        <g id="can">
-          <path d="M228 62h40l-4 34h-32z" fill="#4aa3df"/>
-          <path d="M268 70c12 0 12 20 0 20" fill="none" stroke="#4aa3df" stroke-width="5"/>
-          <path d="M230 70l-30 -14" stroke="#4aa3df" stroke-width="7" stroke-linecap="round"/>
-          <ellipse cx="197" cy="54" rx="6" ry="4" fill="#4aa3df"/>
+        <g id="cloud" fill="#cfd8e3">
+          <circle cx="125" cy="52" r="24"/><circle cx="160" cy="40" r="32"/><circle cx="198" cy="50" r="26"/><circle cx="228" cy="58" r="18"/>
+          <rect x="105" y="52" width="140" height="24" rx="12"/>
         </g>
-        <g fill="#4aa3df">
-          <ellipse class="drop" style="--d:.5s" cx="190" cy="80" rx="2.5" ry="5"/>
-          <ellipse class="drop" style="--d:.65s" cx="180" cy="76" rx="2.5" ry="5"/>
-          <ellipse class="drop" style="--d:.8s" cx="198" cy="84" rx="2.5" ry="5"/>
-          <ellipse class="drop" style="--d:.95s" cx="172" cy="82" rx="2.5" ry="5"/>
-        </g>
+        <g id="rain" stroke="#4aa3df" stroke-width="2.5" stroke-linecap="round"><line class="drop" style="--d:0.28s" x1="108" y1="72" x2="104" y2="86"/><line class="drop" style="--d:0.12s" x1="116" y1="72" x2="112" y2="86"/><line class="drop" style="--d:0.48s" x1="124" y1="72" x2="120" y2="86"/><line class="drop" style="--d:0.19s" x1="132" y1="72" x2="128" y2="86"/><line class="drop" style="--d:0.08s" x1="140" y1="72" x2="136" y2="86"/><line class="drop" style="--d:0.48s" x1="148" y1="72" x2="144" y2="86"/><line class="drop" style="--d:1.10s" x1="156" y1="72" x2="152" y2="86"/><line class="drop" style="--d:0.96s" x1="164" y1="72" x2="160" y2="86"/><line class="drop" style="--d:0.92s" x1="172" y1="72" x2="168" y2="86"/><line class="drop" style="--d:0.27s" x1="180" y1="72" x2="176" y2="86"/><line class="drop" style="--d:0.64s" x1="188" y1="72" x2="184" y2="86"/><line class="drop" style="--d:0.33s" x1="196" y1="72" x2="192" y2="86"/><line class="drop" style="--d:0.21s" x1="204" y1="72" x2="200" y2="86"/><line class="drop" style="--d:0.13s" x1="212" y1="72" x2="208" y2="86"/><line class="drop" style="--d:0.26s" x1="220" y1="72" x2="216" y2="86"/><line class="drop" style="--d:1.11s" x1="228" y1="72" x2="224" y2="86"/><line class="drop" style="--d:0.99s" x1="236" y1="72" x2="232" y2="86"/></g>
       </svg>
       <div>
         <div class="status" id="stageName"></div>
@@ -149,6 +143,25 @@ textarea{width:100%;min-height:130px;font:16px/1.5 inherit;font-family:inherit;p
       </div>
     </section>
   </div>
+  <section class="card remind" id="remindCard">
+    <div class="tag">Daily reminders</div>
+    <h2>Prayer reminders at about 6:15 AM, 12:15 PM and 8:15 PM</h2>
+    <p id="remindStatus" class="sub" style="margin:0">Get a gentle nudge on this phone three times a day.</p>
+    <div class="row">
+      <button class="btn main" id="remindOn">Turn on reminders</button>
+      <button class="btn" id="remindTest" hidden>Show a sample</button>
+    </div>
+    <div id="remindSetup" hidden>
+      <p class="q" style="margin:0">One-time setup (about a minute):</p>
+      <ol>
+        <li>Tap <b>Copy setup code</b>.</li>
+        <li>Open <a href="https://github.com/SamSiminya/Selah-Seed-/settings/secrets/actions/new" target="_blank" rel="noopener">your GitHub secret settings</a>.</li>
+        <li>Name it <b>SELAH_PUSH</b>, paste the code into <b>Secret</b>, and tap <b>Add secret</b>.</li>
+      </ol>
+      <div class="row"><button class="btn main" id="remindCopy">Copy setup code</button><span class="saved" id="copyMsg"></span></div>
+      <textarea id="pushCode" readonly aria-label="Setup code" style="min-height:70px;font-size:13px"></textarea>
+    </div>
+  </section>
   <p class="note" id="syncNote">Your check-ins are saved privately on this device.</p>
 </main>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -359,6 +372,73 @@ fillReflection();
 
 // ---------- Installable app: offline support ----------
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+
+// ---------- Reminders (Web Push, sent by a scheduled GitHub Action) ----------
+// The phone makes its own sending keys (VAPID) and subscribes. The setup code holds the
+// subscription and keys; it lives only on this phone and in the GitHub secret SELAH_PUSH.
+const PUSHKEY = "selahseed.push.v1";
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const unb64u = s => Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/") + "===".slice((s.length+3)%4)), c => c.charCodeAt(0));
+const pushSupported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+
+async function vapidKeys(){
+  let saved = null; try { saved = JSON.parse(localStorage.getItem(PUSHKEY) || "null"); } catch(e) {}
+  if(saved && saved.pub && saved.priv) return saved;
+  const kp = await crypto.subtle.generateKey({ name:"ECDSA", namedCurve:"P-256" }, true, ["sign","verify"]);
+  const pub = b64u(await crypto.subtle.exportKey("raw", kp.publicKey));
+  const priv = (await crypto.subtle.exportKey("jwk", kp.privateKey)).d;
+  const keys = { pub, priv };
+  try { localStorage.setItem(PUSHKEY, JSON.stringify(keys)); } catch(e) {}
+  return keys;
+}
+async function showSetup(sub, keys){
+  $("pushCode").value = JSON.stringify({ subscription: sub.toJSON(), publicKey: keys.pub, privateKey: keys.priv });
+  $("remindSetup").hidden = false;
+  $("remindTest").hidden = false;
+  $("remindOn").textContent = "Reminders on ✓";
+  $("remindOn").classList.remove("main"); $("remindOn").classList.add("on");
+  $("remindStatus").textContent = "Reminders are switched on for this phone. If you haven't done the setup below yet, do it once.";
+}
+async function initReminders(){
+  if(!pushSupported){
+    $("remindOn").disabled = true;
+    $("remindStatus").textContent = isIOS && !standalone
+      ? "On iPhone, first add Selah Seed to your Home Screen (Share, then Add to Home Screen), then open it from there to turn on reminders."
+      : "This browser can't receive reminders. Try Chrome on Android, or Safari on iPhone after adding to Home Screen.";
+    return;
+  }
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+    let saved = null; try { saved = JSON.parse(localStorage.getItem(PUSHKEY) || "null"); } catch(e) {}
+    if(sub && saved && Notification.permission === "granted") showSetup(sub, saved);
+  } catch(e) {}
+}
+$("remindOn").addEventListener("click", async () => {
+  try {
+    const perm = await Notification.requestPermission();
+    if(perm !== "granted"){ $("remindStatus").textContent = "Notifications are blocked. Allow them for this site in your phone's settings, then try again."; return; }
+    const reg = await navigator.serviceWorker.ready;
+    const keys = await vapidKeys();
+    let sub = await reg.pushManager.getSubscription();
+    if(!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey: unb64u(keys.pub) });
+    showSetup(sub, keys);
+  } catch(e) {
+    $("remindStatus").textContent = "Couldn't switch on reminders: " + (e && e.message || e);
+  }
+});
+$("remindTest").addEventListener("click", async () => {
+  const reg = await navigator.serviceWorker.ready;
+  reg.showNotification("Selah Seed", { body:"Pause. Take a moment to pray. Your seed is waiting to be watered.", icon:"icons/icon-192.png", badge:"icons/icon-192.png", tag:"sample" });
+});
+$("remindCopy").addEventListener("click", async () => {
+  const t = $("pushCode");
+  try { await navigator.clipboard.writeText(t.value); $("copyMsg").textContent = "Copied"; }
+  catch(e) { t.select(); document.execCommand && document.execCommand("copy"); $("copyMsg").textContent = "Copied (or long-press the box to copy)"; }
+});
+initReminders();
 }
 </script>
 </body>

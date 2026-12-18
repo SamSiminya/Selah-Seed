@@ -1,0 +1,32 @@
+name: Prayer reminders
+
+on:
+  schedule:
+    # Times are UTC. South Africa is UTC+2, so these are about 6:15 AM, 12:15 PM and 8:15 PM.
+    # GitHub can start scheduled runs a few minutes late.
+    - cron: "15 4 * * *"
+    - cron: "15 10 * * *"
+    - cron: "15 18 * * *"
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: "Which reminder to send"
+        type: choice
+        options: [auto, morning, midday, evening]
+        default: auto
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+        working-directory: reminders
+      - run: node send.mjs
+        working-directory: reminders
+        env:
+          SELAH_PUSH: ${{ secrets.SELAH_PUSH }}
+          SLOT: ${{ inputs.slot || 'auto' }}
