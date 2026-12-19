@@ -105,8 +105,8 @@ select{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border-radiu
 .brand{display:flex;align-items:center;gap:12px}
 .logo{width:56px;height:56px;flex:none}
 /* Approved brand (brand/BRAND-GUIDE.md): Lora Regular, title case, three-leaf sprout. */
-.brand h1{font-family:"Selah Lora",Georgia,serif;font-weight:400;text-transform:none;letter-spacing:-.034em;line-height:1.12;font-size:clamp(28px,6vw,36px);color:light-dark(#345640,#e3eedc)}
-.tagline{margin:2px 0 0;font-family:"Selah Lora",Georgia,serif;font-weight:400;font-style:normal;letter-spacing:.01em;font-size:14px;color:light-dark(#5d725c,#b9c8b0)}
+.brand h1{font-family:"Selah Lora",Georgia,serif;font-weight:700;text-transform:none;letter-spacing:-.025em;line-height:1.12;font-size:clamp(28px,6vw,36px);color:light-dark(#345640,#e3eedc)}
+.tagline{margin:2px 0 0;font-family:"Selah Lora",Georgia,serif;font-weight:400;font-style:normal;letter-spacing:.01em;font-size:14px;color:var(--soft)}
 .hero.slim{padding-bottom:16px}
 body{padding-bottom:84px}
 .tabs{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:8px;padding:8px 16px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);z-index:4}
@@ -284,6 +284,7 @@ body:not([data-view=home]) .status-box .gentle{display:none}
 @keyframes fly{0%,100%{transform:translate(254px,160px)}50%{transform:translate(236px,130px) scale(.9,1)}}
 @media(prefers-reduced-motion:reduce){.flutter,.perch{animation:none}.sunning #rays line,.sunning #beam,.sunning #sun,.blooming .spark,.blooming .bonusG>:last-child{animation:none}#plant .pb,#plant .drift,#plant .fly{animation:none}.watering #cloud,.watering .drop,.grow{animation:none}#toast{transition:none}}
 </style>
+<link rel="preload" href="brand/fonts/Lora_700Bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="brand/fonts/Lora_400Regular.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="brand/splash.css">
 </head>

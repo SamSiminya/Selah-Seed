@@ -5,11 +5,19 @@
   font-style: normal;
   font-display: swap;
 }
+/* Bold wordmark (Sam, 2026-12-19): Lora Bold, latin subset from Google Fonts, same OFL licence. */
+@font-face {
+  font-family: "Selah Lora";
+  src: url("./fonts/Lora_700Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
 .selah-splash {
   --selah-bg:#edf0e3;
   --selah-halo:#dce5cf;
   --selah-text:#345640;
-  --selah-tagline:#5d725c;
+  --selah-tagline:#6e6248;
   --selah-stem:#496d4a;
   --selah-top:#4a7751;
   --selah-left:#7f9d68;
@@ -42,7 +50,7 @@
 .selah-splash__top{width:74px;height:45px;left:84px;top:20px;background:var(--selah-top);border-radius:100% 4% 100% 4%;transform:rotate(-10deg);}
 .selah-splash__left{width:72px;height:44px;left:8px;top:57px;background:var(--selah-left);border-radius:4% 100% 4% 100%;transform-origin:100% 100%;transform:rotate(6deg);}
 .selah-splash__low{width:68px;height:33px;left:82px;top:107px;background:var(--selah-low);border-radius:100% 4% 100% 4%;transform:rotate(2deg);}
-.selah-splash__name{margin:0;font-size:35px;letter-spacing:-1.2px;line-height:1.12;font-weight:400;white-space:nowrap;}
+.selah-splash__name{margin:0;font-size:35px;letter-spacing:-1px;line-height:1.12;font-weight:700;white-space:nowrap;}
 .selah-splash__tagline{margin:0;font-size:13px;font-weight:400;color:var(--selah-tagline);letter-spacing:.15px;line-height:1.5;}
 .selah-splash.is-playing .selah-splash__seed{animation:selah-seed .75s both;}
 .selah-splash.is-playing .selah-splash__stem{animation:selah-stem .78s .36s both;}
