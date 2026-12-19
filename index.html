@@ -151,6 +151,10 @@ body[data-view=garden] .scene,body[data-view=settings] .scene{display:none}
 .jentry .when{padding-right:48px}
 .jstar{position:absolute;top:4px;right:0;width:44px;height:44px;border:0;background:none;color:var(--soft);font-size:22px;line-height:1;border-radius:50%}
 .jstar[aria-pressed="true"]{color:#E6C77D}
+.jdelBtn{background:none;border:0;padding:8px 0;margin-top:2px;color:var(--soft);font:inherit;font-size:14px;text-decoration:underline;min-height:36px}
+.jdel{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:var(--soft)}
+.jdel span{flex-basis:100%}
+.btn.danger{border-color:#b4533c;color:#b4533c}
 .jtools{display:flex;flex-direction:column;gap:10px;margin:8px 0 6px}
 #jSearch{width:100%;min-height:44px;padding:10px 16px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
 #jSearch:focus{outline:none;border-color:var(--leaf)}
@@ -1040,7 +1044,7 @@ try { days = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch(e) { d
 const saveLocal = () => { try { localStorage.setItem(KEY, JSON.stringify(days)); } catch(e) {} };
 
 const blank = d => ({ d, v:false, p:[false,false,false], r:"", y:false, t:0 });
-const engaged = x => !!x && (x.v || x.y || (x.p||[]).some(Boolean) || !!(x.r||"").trim());
+const engaged = x => !!x && (x.v || x.y || x.rx || (x.p||[]).some(Boolean) || !!(x.r||"").trim());
 
 // ---------- Plant drawing ----------
 // Shared gradients live once in #artDefs (top of the page) so every plant drawing can use them.
@@ -1141,7 +1145,9 @@ let favTab = "All", favEdit = null;
 // Each day is worth up to 1 point (a third for each of the three). Points never go down.
 const didScripture = x => !!x && !!(x.v || x.y);
 const didPray = x => !!x && (x.p||[]).some(Boolean);
-const didReflect = x => !!x && !!(x.r||"").trim();
+// rx = a past reflection whose text was deleted from the journal; it still grew the garden.
+const didReflect = x => !!x && (!!(x.r||"").trim() || !!x.rx);
+const hasEntry = x => !!x && !!(x.r||"").trim();
 const dayScore = x => (didScripture(x) + didPray(x) + didReflect(x)) / 3;
 const STAGE_AT = [0, 0, 0.01, 1.5, 2.75, 4, 5.25, 6.5]; // weekly points needed for each stage
 function weekGrowth(w, current){
@@ -1304,7 +1310,7 @@ function renderGarden(){
   $("gPrev").disabled = !fm || y < fm.y || (y === fm.y && m <= fm.m);
 
   const all = weeks.flat().map(k => days[k]).filter(Boolean);
-  const nDays = all.filter(engaged).length, nPrayers = all.reduce((a,x) => a + (x.p||[]).filter(Boolean).length, 0), nRefl = all.filter(x => (x.r||"").trim()).length;
+  const nDays = all.filter(engaged).length, nPrayers = all.reduce((a,x) => a + (x.p||[]).filter(Boolean).length, 0), nRefl = all.filter(didReflect).length;
   const trees = weeks.filter(w => weekGrowth(w, false).stage === 7).length, nFull = all.filter(x => dayScore(x) >= 1).length;
   // Describe the month in words; the garden itself shows the progress.
   const grown = weeks.filter(w => weekGrowth(w, w.includes(today)).pts > 0).length;
@@ -1671,15 +1677,17 @@ addEventListener("hashchange", route);
 route();
 
 // ---------- Journal ----------
-let jView = "all", jQuery = "", jOpen = null;
+let jView = "all", jQuery = "", jOpen = null, jDel = null;
 function renderJournal(){
-  const all = Object.keys(days).filter(k => didReflect(days[k])).sort().reverse();
+  const all = Object.keys(days).filter(k => hasEntry(days[k])).sort().reverse();
   const q = jQuery.trim().toLowerCase();
   let ks = jView === "starred" ? all.filter(k => days[k].s) : all;
   if(q) ks = ks.filter(k => { const v = VERSES[verseFor(k)]; return (days[k].r + " " + v[0] + " " + v[3] + " " + VERSE_THEME[verseFor(k)] + " " + longDate(k) + " " + MONTHS[parseKey(k).getMonth()]).toLowerCase().includes(q); });
   const hl = t => { const e = esc(t); if(!q) return e; const qe = esc(q).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); return e.replace(new RegExp(qe, "gi"), m => `<mark>${m}</mark>`); };
   const entry = k => { const v = VERSES[verseFor(k)], st = !!days[k].s;
-    return `<div class="jentry" data-k="${k}"><div class="when">${esc(longDate(k))} ${parseKey(k).getFullYear()}</div><button class="jstar" data-k="${k}" aria-pressed="${st}" aria-label="${st ? "Unstar this entry" : "Star this entry"}">${st ? "★" : "☆"}</button><div class="vref">${esc(v[0])}: ${esc(v[3])}</div><p>${hl(days[k].r)}</p></div>`; };
+    return `<div class="jentry" data-k="${k}"><div class="when">${esc(longDate(k))} ${parseKey(k).getFullYear()}</div><button class="jstar" data-k="${k}" aria-pressed="${st}" aria-label="${st ? "Unstar this entry" : "Star this entry"}">${st ? "★" : "☆"}</button><div class="vref">${esc(v[0])}: ${esc(v[3])}</div><p>${hl(days[k].r)}</p>${jDel === k
+      ? `<div class="jdel"><span>Delete this entry? This can't be undone.</span><button class="btn" data-del="no">Keep it</button><button class="btn danger" data-del="yes" data-k="${k}">Delete</button></div>`
+      : `<button class="jdelBtn" data-k="${k}">Delete</button>`}</div>`; };
   const groups = [];
   ks.forEach(k => { const m = k.slice(0,7); if(!groups.length || groups[groups.length-1][0] !== m) groups.push([m, []]); groups[groups.length-1][1].push(k); });
   if(jOpen === null && groups.length) jOpen = new Set([groups[0][0]]);
@@ -1693,14 +1701,29 @@ function renderJournal(){
   const now = new Date(), d = now.getDate();
   const yearAgo = ymd(new Date(now.getFullYear()-1, now.getMonth(), d));
   const pm = new Date(now.getFullYear(), now.getMonth()-1, 1), monthAgo = new Date(pm.getFullYear(), pm.getMonth(), d).getMonth() === pm.getMonth() ? ymd(new Date(pm.getFullYear(), pm.getMonth(), d)) : null;
-  const hit = [[yearAgo, "A year ago today"], [monthAgo, "A month ago today"]].find(([k]) => k && days[k] && didReflect(days[k]));
+  const hit = [[yearAgo, "A year ago today"], [monthAgo, "A month ago today"]].find(([k]) => k && days[k] && hasEntry(days[k]));
   $("onThisDay").innerHTML = hit ? `<div class="otd"><div class="tag">On this day</div><div class="vref">${esc(hit[1])}, on ${esc(VERSES[verseFor(hit[0])][0])}, you wrote:</div><p>“${esc(excerpt(days[hit[0]].r, 280))}”</p></div>` : "";
 }
 $("jSearch").addEventListener("input", e => { jQuery = e.target.value; renderJournal(); });
 $("jTabs").addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return; jView = b.dataset.t;
   $("jTabs").querySelectorAll("button").forEach(x => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-selected", on); }); renderJournal(); });
 $("journal").addEventListener("toggle", e => { const d = e.target; if(!d.classList || !d.classList.contains("jmonth") || jQuery || jView === "starred") return; if(!jOpen) jOpen = new Set(); d.open ? jOpen.add(d.dataset.m) : jOpen.delete(d.dataset.m); }, true);
-$("journal").addEventListener("click", e => { const b = e.target.closest(".jstar"); if(!b) return; const x = days[b.dataset.k]; if(!x) return;
+$("journal").addEventListener("click", e => {
+  const del = e.target.closest(".jdelBtn,[data-del]");
+  if(del){
+    if(del.classList.contains("jdelBtn")) jDel = del.dataset.k;
+    else if(del.dataset.del === "yes"){
+      const k = del.dataset.k, x = days[k];
+      if(x){ const isToday = k === ymd(new Date());
+        // Past days keep their leaf in the garden; today's reflection can simply be written again.
+        days[k] = { ...x, r:"", s:false, rx: !isToday, t: Date.now() };
+        saveLocal(); render(); if(typeof fillReflection === "function") fillReflection(); if(typeof renderStory === "function") renderStory();
+        toast("Entry deleted"); }
+      jDel = null;
+    } else jDel = null;
+    renderJournal(); return;
+  }
+  const b = e.target.closest(".jstar"); if(!b) return; const x = days[b.dataset.k]; if(!x) return;
   x.s = !x.s; saveLocal(); if(x.s){ toast("Starred"); if(typeof playTick === "function") playTick(); } renderJournal(); });
 renderJournal();
 let keepsSeen = Object.keys(renderExtras());
@@ -1793,7 +1816,7 @@ $("backupFile").addEventListener("change", async e => {
   try { data = JSON.parse(await f.text()); } catch(err) { data = null; }
   if(!data || data.app !== "Selah Seed" || typeof data.days !== "object"){ toast("That file isn't a Selah Seed backup"); return; }
   // Merge days: keep whichever copy of each day has more in it (or was changed last).
-  const weight = x => !x ? -1 : (x.v||x.y ? 1 : 0) + (x.p||[]).filter(Boolean).length + ((x.r||"").trim() ? 1 : 0);
+  const weight = x => !x ? -1 : (x.v||x.y ? 1 : 0) + (x.p||[]).filter(Boolean).length + ((x.r||"").trim() || x.rx ? 1 : 0);
   let added = 0;
   for(const [k, x] of Object.entries(data.days || {})){
     if(!/^\d{4}-\d{2}-\d{2}$/.test(k) || !x || typeof x !== "object") continue;
