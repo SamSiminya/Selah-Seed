@@ -149,6 +149,12 @@ body[data-view=garden] .scene,body[data-view=settings] .scene{display:none}
 .journal{margin-top:24px}
 .jentry{border-top:1px solid var(--line);padding:12px 0;position:relative}
 .jentry .when{padding-right:48px}
+.rtimes{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.rtrow{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px}
+.rtrow label{display:flex;align-items:center;gap:10px;font-weight:700}
+.rtrow input[type=checkbox]{width:22px;height:22px;accent-color:var(--leaf)}
+.rtrow input[type=time]{min-height:44px;padding:6px 12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
+.rtrow input[type=time]:disabled{opacity:.45}
 .jstar{position:absolute;top:4px;right:0;width:44px;height:44px;border:0;background:none;color:var(--soft);font-size:22px;line-height:1;border-radius:50%}
 .jstar[aria-pressed="true"]{color:#E6C77D}
 .jdelBtn{background:none;border:0;padding:8px 0;margin-top:2px;color:var(--soft);font:inherit;font-size:14px;text-decoration:underline;min-height:36px}
@@ -414,11 +420,16 @@ body:not([data-view=home]) .status-box .gentle{display:none}
     <h2 class="vh">Settings</h2>
     <section class="card remind" id="remindCard">
     <div class="tag">Daily reminders</div>
-    <h2>Prayer reminders at about 6:15 AM, 12:15 PM and 8:15 PM</h2>
+    <h2 id="remindHead">Prayer reminders at about 6:15 AM, 12:15 PM and 8:15 PM</h2>
     <p id="remindStatus" class="sub" style="margin:0">Get a gentle nudge on this phone three times a day.</p>
     <div class="row">
       <button class="btn main" id="remindOn">Turn on reminders</button>
       <button class="btn" id="remindTest" hidden>Show a sample</button>
+    </div>
+    <div id="remindTimes" class="rtimes" hidden>
+      <b>Your reminder times</b>
+      <div id="rtRows"></div>
+      <p class="sub" id="rtStatus" style="margin:0">Reminders can arrive up to about 15 minutes after the time you choose.</p>
     </div>
   </section>
 
@@ -1500,7 +1511,56 @@ const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platfor
 const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
 const REGKEY = "selahseed.pushreg.v2";
 
+// Each phone's own reminder times, saved on the phone and on the reminder list.
+const RT_DEFAULT = [{ s:"morning", t:"06:15", on:true }, { s:"midday", t:"12:15", on:true }, { s:"evening", t:"20:15", on:true }];
+const RT_NAMES = { morning:"Morning", midday:"Midday", evening:"Evening" };
+const rtimes = () => RT_DEFAULT.map(d => { const x = (settings.rtimes || []).find(y => y.s === d.s); return x && /^\d{2}:\d{2}$/.test(x.t) ? { s:d.s, t:x.t, on:x.on !== false } : { ...d }; });
+const fmtTime = t => { const [h,m] = t.split(":").map(Number); return new Date(2000,0,1,h,m).toLocaleTimeString(undefined, { hour:"numeric", minute:"2-digit" }); };
+function renderRemindHead(){
+  const on = rtimes().filter(x => x.on).map(x => fmtTime(x.t));
+  $("remindHead").textContent = !on.length ? "Prayer reminders are paused" : "Prayer reminders at about " + (on.length === 1 ? on[0] : on.slice(0,-1).join(", ") + " and " + on[on.length-1]);
+}
+function renderRemindTimes(){
+  $("rtRows").innerHTML = rtimes().map(x => `<div class="rtrow" data-s="${x.s}"><label><input type="checkbox" ${x.on ? "checked" : ""} aria-label="${RT_NAMES[x.s]} reminder on">${RT_NAMES[x.s]}</label><input type="time" value="${x.t}" ${x.on ? "" : "disabled"} aria-label="${RT_NAMES[x.s]} reminder time"></div>`).join("");
+  renderRemindHead();
+}
+async function saveTimesRemote(sub){
+  const k = (sub.toJSON().keys || {}).auth;
+  const t = rtimes().filter(x => x.on).map(x => ({ s:x.s, t:x.t }));
+  let zone = "Africa/Johannesburg"; try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || zone; } catch(e) {}
+  const res = await fetch(PUSH.supabaseUrl + "/rest/v1/rpc/selah_set_times", {
+    method: "POST",
+    headers: { apikey: PUSH.supabaseAnonKey, ...(PUSH.supabaseAnonKey.startsWith("eyJ") ? { Authorization: "Bearer " + PUSH.supabaseAnonKey } : {}), "Content-Type": "application/json" },
+    body: JSON.stringify({ ep: sub.endpoint, auth: k, t, zone })
+  });
+  if(!res.ok) throw new Error("Couldn't save your times (" + res.status + ").");
+  return (await res.json()) === true;
+}
+let rtTimer;
+async function onTimesChanged(){
+  saveSettings(); renderRemindHead();
+  $("rtStatus").textContent = "Saving…";
+  clearTimeout(rtTimer);
+  rtTimer = setTimeout(async () => {
+    try {
+      const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+      if(!sub) throw new Error("Turn on reminders first.");
+      let ok = await saveTimesRemote(sub);
+      if(!ok){ await register(sub); ok = await saveTimesRemote(sub); }
+      $("rtStatus").textContent = ok ? "Saved. Reminders can arrive up to about 15 minutes after the time you choose." : "Couldn't save your times. Please try again.";
+    } catch(e) { $("rtStatus").textContent = (e && e.message) || "Couldn't save your times. Please try again."; }
+  }, 600);
+}
+$("rtRows").addEventListener("change", e => {
+  const row = e.target.closest(".rtrow"); if(!row) return;
+  const list = rtimes(), x = list.find(y => y.s === row.dataset.s);
+  if(e.target.type === "checkbox"){ x.on = e.target.checked; row.querySelector("input[type=time]").disabled = !x.on; }
+  else if(/^\d{2}:\d{2}$/.test(e.target.value)) x.t = e.target.value;
+  settings.rtimes = list; onTimesChanged();
+});
+renderRemindHead();
 function remindersOn(){
+  $("remindTimes").hidden = false; renderRemindTimes();
   $("remindTest").hidden = false;
   $("remindOn").textContent = "Reminders on ✓";
   $("remindOn").classList.remove("main"); $("remindOn").classList.add("on");
@@ -1515,6 +1575,7 @@ async function register(sub){
   });
   if(!res.ok && res.status !== 409) throw new Error("Couldn't reach the reminder list (" + res.status + ").");
   try { localStorage.setItem(REGKEY, sub.endpoint); } catch(e) {}
+  saveTimesRemote(sub).catch(() => {}); // also send this phone's times and time zone
 }
 // A subscription made with an older key (the first test version) must be replaced.
 const sameKey = sub => { try { return b64u(sub.options.applicationServerKey) === PUSH.publicKey; } catch(e) { return false; } };
@@ -1532,7 +1593,7 @@ async function initReminders(){
     let saved = null; try { saved = localStorage.getItem(REGKEY); } catch(e) {}
     if(sub && sameKey(sub) && Notification.permission === "granted"){
       if(saved !== sub.endpoint) await register(sub).catch(() => {}); // the phone's address can change
-      if(localStorage.getItem(REGKEY) === sub.endpoint) remindersOn();
+      if(localStorage.getItem(REGKEY) === sub.endpoint){ remindersOn(); saveTimesRemote(sub).catch(() => {}); }
     }
   } catch(e) {}
 }

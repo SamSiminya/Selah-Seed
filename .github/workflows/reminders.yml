@@ -2,18 +2,20 @@ name: Prayer reminders
 
 on:
   schedule:
-    # Times are UTC. South Africa is UTC+2, so these are about 6:15 AM, 12:15 PM and 8:15 PM.
-    # GitHub can start scheduled runs a few minutes late.
-    - cron: "15 4 * * *"
-    - cron: "15 10 * * *"
-    - cron: "15 18 * * *"
+    # Every 15 minutes. Each phone has its own times (in its own time zone) and gets a
+    # reminder on the first check after each one. GitHub can start runs a few minutes late.
+    - cron: "5,20,35,50 * * * *"
   workflow_dispatch:
     inputs:
       slot:
-        description: "Which reminder to send"
+        description: "Send a test reminder to every phone now (auto = normal scheduled check)"
         type: choice
         options: [auto, morning, midday, evening]
         default: auto
+
+concurrency:
+  group: reminders
+  cancel-in-progress: false
 
 jobs:
   send:
@@ -29,5 +31,4 @@ jobs:
         working-directory: reminders
         env:
           SELAH_VAPID_PRIVATE: ${{ secrets.SELAH_VAPID_PRIVATE }}
-          SELAH_PUSH: ${{ secrets.SELAH_PUSH }}
           SLOT: ${{ inputs.slot || 'auto' }}
