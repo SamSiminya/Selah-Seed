@@ -112,7 +112,6 @@ body{padding-bottom:84px}
 .tab{flex:1;max-width:200px;min-height:52px;border:0;border-radius:14px;background:transparent;color:var(--soft);font-weight:700;font-size:14px;display:flex;flex-direction:column;align-items:center;gap:2px}
 .tab svg{width:24px;height:24px}
 .tab.on{color:var(--leaf);background:color-mix(in srgb,var(--leaf) 12%,transparent)}
-#toast{bottom:96px}
 
 /* ----- layout v2: top bar, plant scene, five tabs ----- */
 .topbar{background:var(--sky1);padding:14px 16px 6px}
@@ -203,8 +202,8 @@ body:not([data-view=home]) .status-box .gentle{display:none}
 @keyframes perch{0%,80%,100%{rotate:0deg}85%{rotate:-8deg}90%{rotate:0deg}}
 :root[data-season="3"] .scene{background:linear-gradient(180deg,light-dark(#F3EDD5,#1a2a3e),var(--sky2))}
 .note{color:var(--soft);font-size:14px;margin-top:20px}
-#toast{pointer-events:none;position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,120px);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-weight:700;transition:transform .35s;max-width:calc(100% - 32px);text-align:center;z-index:5}
-#toast.show{transform:translate(-50%,0)}
+#toast{pointer-events:none;position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,24px);opacity:0;visibility:hidden;background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-weight:700;transition:transform .3s,opacity .3s,visibility 0s linear .3s;max-width:min(420px,calc(100% - 32px));text-align:center;z-index:5}
+#toast.show{transform:translate(-50%,0);opacity:1;visibility:visible;transition:transform .3s,opacity .3s,visibility 0s}
 
 /* rain animation when the plant is watered */
 #cloud{opacity:0;transform-origin:170px 55px}
@@ -773,7 +772,10 @@ function render(){
 
 // ---------- Actions ----------
 let toastTimer;
-function toast(msg){ const el = $("toast"); el.textContent = msg; el.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 3200); }
+function hideToast(){ clearTimeout(toastTimer); const el = $("toast"); if (el) el.classList.remove("show"); }
+function toast(msg){ const el = $("toast"); el.textContent = msg; el.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, 3200); }
+document.addEventListener("visibilitychange", () => { if (document.hidden) hideToast(); });
+window.addEventListener("pagehide", hideToast);
 function water(){ const svg = $("plant"); svg.classList.remove("watering"); void svg.getBBox(); svg.classList.add("watering"); }
 
 function sunlight(){ const svg = $("plant"); svg.classList.remove("sunning"); void svg.getBBox(); svg.classList.add("sunning"); }
@@ -1203,6 +1205,7 @@ function renderExtras(){
 // ---------- Navigation (Home, Scripture, Prayer, Reflection, My Garden, Settings) ----------
 const VIEWS = ["home","scripture","prayer","reflection","garden","settings"];
 function route(){
+  hideToast();
   let v = (location.hash || "#home").slice(1);
   if(!VIEWS.includes(v)) v = "home";
   document.body.dataset.view = v;
