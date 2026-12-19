@@ -454,6 +454,14 @@ body:not([data-view=home]) .status-box .gentle{display:none}
     <div class="set"><label for="setBirds">Background birdsong, now and then</label>
       <button class="btn" id="setBirds" aria-pressed="true">On</button></div>
   </section>
+  <section class="card remind" id="shareCard">
+    <div class="tag">Share</div>
+    <h2>Grow a garden with a friend</h2>
+    <p class="sub" style="margin:0">Send Selah Seed to someone on WhatsApp, SMS or email. They open the link and add it to their home screen.</p>
+    <div class="row">
+      <button class="btn main" id="shareApp">Share Selah Seed</button>
+    </div>
+  </section>
   <section class="card remind" id="backupCard">
     <div class="tag">Backup</div>
     <h2>Keep your garden safe</h2>
@@ -465,7 +473,7 @@ body:not([data-view=home]) .status-box .gentle{display:none}
       <input type="file" id="backupFile" accept=".json,application/json,text/plain" hidden>
     </div>
   </section>
-  <p class="note" id="syncNote">Your check-ins are saved privately on this device.</p>
+  <p class="note" id="syncNote">Your check-ins are saved privately on this device. The app counts visits anonymously (no names or content) so we know how many people it helps.</p>
 
   </section>
 </main>
@@ -1952,6 +1960,47 @@ $("backupSave").addEventListener("click", async () => {
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   done(); toast("Backup downloaded");
+});
+// ---------- Anonymous usage counts (for the owner's dashboard, stats.html) ----------
+// A random id per phone; sends only "opened today", "installed", "shared" and "arrived from a shared link".
+// No names, journal text or locations ever leave the phone.
+const UKEY = "selahseed.usage.v1";
+let usage = {};
+try { usage = JSON.parse(localStorage.getItem(UKEY) || "{}") || {}; } catch(e) {}
+const saveUsage = () => { try { localStorage.setItem(UKEY, JSON.stringify(usage)); } catch(e) {} };
+if(!usage.id){
+  usage.id = (crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16)));
+  usage.fresh = true; saveUsage();
+}
+const usagePlat = /android/i.test(navigator.userAgent) ? "android" : isIOS ? "ios" : /Windows|Macintosh|Linux|CrOS/.test(navigator.userAgent) ? "desktop" : "other";
+function track(kind){
+  if(!PUSH.supabaseUrl) return Promise.resolve();
+  return fetch(PUSH.supabaseUrl + "/rest/v1/rpc/selah_track", {
+    method:"POST", keepalive:true,
+    headers: { apikey: PUSH.supabaseAnonKey, ...(PUSH.supabaseAnonKey.startsWith("eyJ") ? { Authorization: "Bearer " + PUSH.supabaseAnonKey } : {}), "Content-Type": "application/json" },
+    body: JSON.stringify({ dev: usage.id, k: kind, plat: usagePlat })
+  }).then(r => r.ok).catch(() => false);
+}
+(async () => {
+  const params = new URLSearchParams(location.search);
+  if(params.has("s")){
+    if(usage.fresh && !usage.arrive && await track("arrive")){ usage.arrive = true; saveUsage(); }
+    params.delete("s");
+    history.replaceState(null, "", location.pathname + (params.toString() ? "?" + params : "") + location.hash);
+  }
+  const today = ymd(new Date());
+  if(usage.open !== today && await track("open")){ usage.open = today; usage.fresh = false; saveUsage(); }
+  if(standalone && !usage.install && await track("install")){ usage.install = true; saveUsage(); }
+})();
+addEventListener("appinstalled", async () => { if(!usage.install && await track("install")){ usage.install = true; saveUsage(); } });
+$("shareApp").addEventListener("click", async () => {
+  const url = new URL("./?s=1", location.href).href;
+  const text = "I'm using Selah Seed: a daily verse, prayer and reflection that grows a little garden. Open the link, then add it to your home screen.";
+  try {
+    if(navigator.share){ await navigator.share({ title:"Selah Seed", text, url }); track("share"); return; }
+  } catch(e) { if(e && e.name === "AbortError") return; }
+  try { await navigator.clipboard.writeText(text + " " + url); track("share"); toast("Link copied. Paste it into WhatsApp or a message."); }
+  catch(e) { toast("Share this link: " + url); }
 });
 $("backupLoad").addEventListener("click", () => $("backupFile").click());
 $("sheetRestore").addEventListener("click", () => $("backupFile").click());
