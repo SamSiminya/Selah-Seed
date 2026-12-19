@@ -205,6 +205,7 @@ body:not([data-view=home]) .status-box .gentle{display:none}
 .sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
 .sheetCard{background:var(--bg);color:var(--ink);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:22px 18px calc(18px + env(safe-area-inset-bottom))}
 .sheetCard h2{margin:0}
+.linkBtn{background:none;border:0;padding:6px 4px;color:var(--leaf);font:inherit;font-weight:700;text-decoration:underline}
 .seasonList{display:flex;flex-direction:column;gap:8px}
 .season{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:12px 16px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit;min-height:56px}
 .season b{font-size:1rem}.season span{color:var(--soft);font-size:.9rem}
@@ -372,6 +373,17 @@ body:not([data-view=home]) .status-box .gentle{display:none}
     <div class="set"><label for="setBirds">Background birdsong, now and then</label>
       <button class="btn" id="setBirds" aria-pressed="true">On</button></div>
   </section>
+  <section class="card remind" id="backupCard">
+    <div class="tag">Backup</div>
+    <h2>Keep your garden safe</h2>
+    <p class="sub" style="margin:0">Your garden, journal and favourites live only on this phone. Save a backup now and then, for example by sending it to yourself on WhatsApp or email, or saving it to Google Drive. On a new phone, open Selah Seed and tap Restore.</p>
+    <p class="sub" id="backupStatus" style="margin:0"></p>
+    <div class="row">
+      <button class="btn main" id="backupSave">Save a backup</button>
+      <button class="btn" id="backupLoad">Restore from backup</button>
+      <input type="file" id="backupFile" accept=".json,application/json,text/plain" hidden>
+    </div>
+  </section>
   <p class="note" id="syncNote">Your check-ins are saved privately on this device.</p>
 
   </section>
@@ -389,6 +401,7 @@ body:not([data-view=home]) .status-box .gentle{display:none}
     <h2 id="lifeSeasonTitle">What season are you in?</h2>
     <p class="sub">Your daily verses and prayers will lean toward it. You can change it any time in Settings.</p>
     <div id="seasonList" class="seasonList"></div>
+    <p class="sub" style="margin:14px 0 0;text-align:center">New phone? <button class="linkBtn" id="sheetRestore">Restore from a backup</button></p>
   </div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -1693,6 +1706,73 @@ $("favList").addEventListener("submit", e => {
   saveFavs(); renderFavs();
 });
 renderFavs();
+
+
+// ---------- Backup ----------
+// A small file with days, favourites and settings. Saved via the phone's share sheet
+// (WhatsApp, email, Drive...) or downloaded; restoring merges it with what's here.
+const BKEY = "selahseed.backup.v1";
+function renderBackup(){
+  let at = 0; try { at = +localStorage.getItem(BKEY) || 0; } catch(e) {}
+  const has = Object.keys(days).some(k => engaged(days[k]));
+  if(!at){ $("backupStatus").textContent = has ? "You haven't saved a backup yet." : ""; return; }
+  const ago = Math.floor((Date.now() - at) / 864e5);
+  $("backupStatus").textContent = "Last backup: " + (ago < 1 ? "today" : ago === 1 ? "yesterday" : new Date(at).toLocaleDateString(undefined, { day:"numeric", month:"long" })) + ".";
+}
+$("backupSave").addEventListener("click", async () => {
+  const { sound, birds, theme, ver, yv, season } = settings;
+  const data = { app:"Selah Seed", kind:"backup", version:1, savedAt:new Date().toISOString(), days, favs, settings:{ sound, birds, theme, ver, yv, season } };
+  const name = "selah-seed-backup-" + ymd(new Date()) + ".json";
+  const blob = new Blob([JSON.stringify(data)], { type:"application/json" });
+  const done = () => { try { localStorage.setItem(BKEY, String(Date.now())); } catch(e) {} renderBackup(); };
+  try {
+    const file = new File([blob], name, { type:"application/json" });
+    if(navigator.canShare && navigator.canShare({ files:[file] })){
+      await navigator.share({ files:[file], title:"Selah Seed backup", text:"My Selah Seed backup. Open Selah Seed and tap Restore to bring it back." });
+      done(); toast("Backup saved"); return;
+    }
+  } catch(e) { if(e && e.name === "AbortError") return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  done(); toast("Backup downloaded");
+});
+$("backupLoad").addEventListener("click", () => $("backupFile").click());
+$("sheetRestore").addEventListener("click", () => $("backupFile").click());
+$("backupFile").addEventListener("change", async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = "";
+  if(!f) return;
+  let data;
+  try { data = JSON.parse(await f.text()); } catch(err) { data = null; }
+  if(!data || data.app !== "Selah Seed" || typeof data.days !== "object"){ toast("That file isn't a Selah Seed backup"); return; }
+  // Merge days: keep whichever copy of each day has more in it (or was changed last).
+  const weight = x => !x ? -1 : (x.v||x.y ? 1 : 0) + (x.p||[]).filter(Boolean).length + ((x.r||"").trim() ? 1 : 0);
+  let added = 0;
+  for(const [k, x] of Object.entries(data.days || {})){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(k) || !x || typeof x !== "object") continue;
+    const y = { ...blank(k), ...x, d:k, p:Array.isArray(x.p) ? x.p.slice(0,3).map(Boolean).concat([false,false,false]).slice(0,3) : [false,false,false], r:String(x.r||"") };
+    const cur = days[k];
+    if(!cur || weight(y) > weight(cur) || (weight(y) === weight(cur) && (y.t||0) > (cur.t||0))){ if(!engaged(cur)) added++; days[k] = { ...y, i: cur && cur.i != null ? cur.i : y.i }; }
+    else if(cur.i == null && y.i != null) cur.i = y.i;
+  }
+  const bf = data.favs || {};
+  for(const [i, it] of Object.entries(bf.items || {})){
+    if(!VERSES[+i]) continue;
+    const cur = favs.items[i], th = Array.isArray(it.themes) ? it.themes.map(String) : [];
+    favs.items[i] = cur ? { ...cur, themes:[...new Set([...(cur.themes||[]), ...th])] } : { i:+i, at:+it.at || Date.now(), themes:th };
+  }
+  favs.custom = [...new Set([...(favs.custom||[]), ...((bf.custom||[]).map(String))])];
+  if(data.settings && !settings.season && data.settings.season) settings.season = data.settings.season;
+  saveLocal(); saveFavs(); saveSettings();
+  $("seasonSheet").hidden = true;
+  render(); renderFavs(); renderStory(); renderSettings();
+  if(typeof renderGarden === "function") renderGarden();
+  if(typeof renderJournal === "function") renderJournal();
+  if(typeof renderExtras === "function") renderExtras();
+  if(typeof fillReflection === "function") fillReflection();
+  renderBackup();
+  toast(added ? "Backup restored. Welcome back to your garden." : "Backup restored. Everything was already here.");
+});
+renderBackup();
 
 }
 </script>
