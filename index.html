@@ -202,6 +202,13 @@ body:not([data-view=home]) .status-box .gentle{display:none}
 @keyframes perch{0%,80%,100%{rotate:0deg}85%{rotate:-8deg}90%{rotate:0deg}}
 :root[data-season="3"] .scene{background:linear-gradient(180deg,light-dark(#F3EDD5,#1a2a3e),var(--sky2))}
 .note{color:var(--soft);font-size:14px;margin-top:20px}
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+.sheetCard{background:var(--bg);color:var(--ink);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:22px 18px calc(18px + env(safe-area-inset-bottom))}
+.sheetCard h2{margin:0}
+.seasonList{display:flex;flex-direction:column;gap:8px}
+.season{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:12px 16px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit;min-height:56px}
+.season b{font-size:1rem}.season span{color:var(--soft);font-size:.9rem}
+.season.on{border-color:var(--leaf)}
 #toast{pointer-events:none;position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,24px);opacity:0;visibility:hidden;background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-weight:700;transition:transform .3s,opacity .3s,visibility 0s linear .3s;max-width:min(420px,calc(100% - 32px));text-align:center;z-index:5}
 #toast.show{transform:translate(-50%,0);opacity:1;visibility:visible;transition:transform .3s,opacity .3s,visibility 0s}
 
@@ -352,6 +359,8 @@ body:not([data-view=home]) .status-box .gentle{display:none}
 
   <section class="card remind" id="settingsCard">
     <div class="tag">Settings</div>
+    <div class="set"><label for="setSeason">Your season</label>
+      <select id="setSeason"></select></div>
     <div class="set"><label for="setVer">Bible version in the app</label>
       <select id="setVer"><option value="KJV">King James Version (KJV)</option><option value="BSB">Berean Standard Bible (BSB)</option><option value="ASV">American Standard Version (ASV)</option></select></div>
     <div class="set"><label for="setYv">Open YouVersion in</label>
@@ -375,6 +384,13 @@ body:not([data-view=home]) .status-box .gentle{display:none}
   <a class="tab" href="#reflection" data-v="reflection"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14zM5 19l7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Reflection</a>
   <a class="tab" href="#garden" data-v="garden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-9M12 12C10 7 6 6 3 7c1 4 5 6 9 5zM12 10c2-5 6-6 9-5-1 4-5 6-9 5zM3 21h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>My Garden</a>
 </nav>
+<div id="seasonSheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="lifeSeasonTitle" hidden>
+  <div class="sheetCard">
+    <h2 id="lifeSeasonTitle">What season are you in?</h2>
+    <p class="sub">Your daily verses and prayers will lean toward it. You can change it any time in Settings.</p>
+    <div id="seasonList" class="seasonList"></div>
+  </div>
+</div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -782,6 +798,28 @@ const PRAYERS = [
  ["Midday","Pause. Ask for help with what's in front of you."],
  ["Evening","Look back on the day. Confess, rest, and say thank you."]
 ];
+// Life seasons. Picking one leans the daily verse toward its themes on most days
+// and swaps in prayer prompts for that season. "growing" keeps the plain year plan.
+const LIFE_SEASONS = {
+  growing: { name:"Just growing", blurb:"No particular season. A steady walk through the year.", themes:[] },
+  grief:   { name:"Grieving a loss", blurb:"Comfort, hope and healing for a heavy heart.", themes:["Comfort","Hope","Healing"],
+    prayers:["Tell God honestly how you feel this morning. Ask Him to hold you today.","Pause. Breathe. Ask for comfort for the next few hours.","Give God what you are missing tonight. Rest in His nearness."] },
+  anxious: { name:"Anxious or stressed", blurb:"Peace, trust and rest when your mind won't settle.", themes:["Peace","Trust","Rest"],
+    prayers:["Name today's worries to God, one by one, and hand them over.","Stop and breathe slowly. Ask for His peace in what's in front of you.","Lay down what you are still carrying. Ask for quiet sleep."] },
+  family:  { name:"New baby or growing family", blurb:"Love, gratitude and joy for a full home.", themes:["Love","Gratitude","Joy"],
+    prayers:["Thank God for your family and ask for patience and love today.","Pause. Pray for each person at home by name.","Thank God for one sweet moment today. Ask for rest for everyone."] },
+  change:  { name:"Job change or new start", blurb:"Guidance and courage for the next step.", themes:["Guidance","Courage","Trust"],
+    prayers:["Give God your plans for today and ask Him to lead you.","Pause. Ask for wisdom for the decision or task in front of you.","Look back on today. Where did God open a door? Trust Him with tomorrow."] },
+  healing: { name:"Illness or recovery", blurb:"Healing, comfort and hope while you recover.", themes:["Healing","Comfort","Hope"],
+    prayers:["Ask God for strength for your body and peace for your mind today.","Pause. Bring any pain or worry to Him, and pray for those caring for you.","Thank God for any small step forward. Ask for healing rest tonight."] },
+  waiting: { name:"Waiting on God", blurb:"Hope, patience and faith while you wait.", themes:["Hope","Perseverance","Faith"],
+    prayers:["Tell God what you are waiting for, and give Him today.","Pause. Ask for patience and trust in the waiting.","Thank Him for one way He was faithful today. Leave tomorrow with Him."] },
+  weary:   { name:"Tired and worn out", blurb:"Rest and renewal when you're running on empty.", themes:["Rest","Renewal","Peace"],
+    prayers:["Ask God for just enough strength for today.","Pause. Let go of one thing you don't have to carry right now.","Lay the day down. Ask God to restore your soul as you sleep."] },
+  joy:     { name:"A season of joy", blurb:"Gratitude, joy and love overflowing.", themes:["Joy","Gratitude","Love"],
+    prayers:["Thank God for the good in your life and give Him your day.","Pause. Ask how you could share your joy with someone today.","Count today's blessings and say thank you."] }
+};
+const prayerList = () => { const s = LIFE_SEASONS[settings.season]; return s && s.prayers ? PRAYERS.map((p,i) => [p[0], s.prayers[i]]) : PRAYERS; };
 const STAGES = [
  ["Ready soil","Nothing was planted this week."],
  ["Seed planted","A fresh seed for this week. Give it sunlight, water and leaves."],
@@ -927,7 +965,29 @@ const parseKey = k => { const [y,m,d] = k.split("-").map(Number); return new Dat
 // nothing repeats for a year. Old dates keep their original verse.
 const YEAR_START = Math.floor(Date.UTC(2026, 11, 20) / 864e5);
 const verseIndexOn = d => { const n = dayNumber(d); return n < YEAR_START ? n % 31 : (31 + n - YEAR_START) % VERSES.length; };
-const verseFor = k => verseIndexOn(parseKey(k));
+// The verse for a date: a day you've already engaged with keeps the verse it had (saved as i).
+// Otherwise, with a season chosen, about two days in three swap the plan's verse for one of
+// the season's themes, preferring verses you haven't had recently.
+function seasonPick(d){
+  const base = verseIndexOn(d), n = dayNumber(d), s = LIFE_SEASONS[settings.season], themes = (s && s.themes) || [];
+  if(n < YEAR_START) return base;
+  const last = {};
+  for(const k in days){ const m = dayNumber(parseKey(k)); if(m < n && m > n - 365 && engaged(days[k])){ const i = days[k].i ?? verseIndexOn(parseKey(k)); last[i] = Math.max(last[i] ?? -1e9, m); } }
+  const lean = themes.length && !themes.includes(VERSE_THEME[base]) && n % 3 !== 0;
+  if(!lean && last[base] === undefined) return base;
+  // Pick a verse you haven't had (or had longest ago): from the season first, then from any theme.
+  const pick = pool => { let best = -1, bestAt = Infinity;
+    for(let j = 0; j < pool.length; j++){ const c = pool[(n * 7 + j) % pool.length], at = last[c] ?? -1e9; if(at < bestAt){ best = c; bestAt = at; if(at === -1e9) break; } }
+    return bestAt === -1e9 ? best : -1; };
+  const seasonPool = VERSE_THEME.map((t,i) => themes.includes(t) ? i : -1).filter(i => i >= 0);
+  const c = (seasonPool.length && pick(seasonPool)) >= 0 && seasonPool.length ? pick(seasonPool) : -1;
+  if(c >= 0) return c;
+  if(last[base] === undefined) return base;
+  const any = pick(VERSE_THEME.map((_,i) => i));
+  return any >= 0 ? any : base;
+}
+const verseOn = d => { const x = days[ymd(d)]; return x && x.i != null ? x.i : seasonPick(d); };
+const verseFor = k => { const x = days[k]; return x && x.i != null ? x.i : verseIndexOn(parseKey(k)); };
 const longDate = k => { const d = parseKey(k); return DAYNAMES[(d.getDay()+6)%7] + " " + d.getDate() + " " + MONTHS[d.getMonth()].slice(0,3); };
 const excerpt = (t, n=220) => { t = t.trim(); return t.length > n ? t.slice(0, n).replace(/\s+\S*$/,"") + "…" : t; };
 let storyOpen = false;
@@ -1065,7 +1125,7 @@ const ICONS = Object.fromEntries([...document.querySelectorAll(".tab")].map(t =>
 function render(){
   const now = new Date(), today = ymd(now), wk = weekDates(now);
   const t = days[today] || blank(today);
-  const verse = VERSES[verseIndexOn(now)];
+  const vi = verseOn(now), verse = VERSES[vi];
 
   $("today").textContent = now.toLocaleDateString(undefined, { weekday:"long", day:"numeric", month:"long" });
 
@@ -1094,7 +1154,6 @@ function render(){
     chip("#reflection", ICONS.reflection, "Reflection", didReflect(t), didReflect(t) ? "Written today. A new " + (g.stage >= 5 ? "blossom" : "leaf") + " ✓" : "Reflect to grow a leaf or blossom");
 
   // Verse
-  const vi = verseIndexOn(now);
   $("verseText").textContent = verseText(vi);
   $("verseRef").textContent = verse[0] + " (" + settings.ver + ")";
   $("yvLink").href = yvUrl(vi);
@@ -1108,7 +1167,7 @@ function render(){
   const n = t.p.filter(Boolean).length;
   $("prayerCount").textContent = n ? `${n} of 3 prayers today` : "Pray up to 3 times today";
   $("prayerCard").classList.toggle("done", n > 0);
-  $("prayers").innerHTML = PRAYERS.map((p,i) =>
+  $("prayers").innerHTML = prayerList().map((p,i) =>
     `<button class="prayer ${t.p[i] ? "on" : ""}" data-i="${i}" aria-pressed="${t.p[i]}"><span class="box"></span><div><b>${p[0]}</b><span>${p[1]}</span></div></button>`).join("");
 
   // Reflection
@@ -1133,7 +1192,7 @@ function update(change){
   const today = ymd(new Date()), wk = weekDates(new Date());
   const before = days[today] || blank(today);
   const prev = weekGrowth(wk, true);
-  const next = { ...before, p:[...before.p], ...change, d:today, t:Date.now() };
+  const next = { ...before, p:[...before.p], ...change, d:today, t:Date.now(), i: before.i ?? verseOn(new Date()) };
   days[today] = next;
   saveLocal();
   render();
@@ -1236,7 +1295,7 @@ function renderWeekDetail(){
   const w = weekDates(new Date(y, m-1, d));
   const rows = w.filter(k => engaged(days[k])).map(k => {
     const x = days[k], [yy,mm,dd] = k.split("-").map(Number), dt = new Date(yy, mm-1, dd);
-    const v = VERSES[verseIndexOn(dt)];
+    const v = VERSES[verseFor(k)];
     const np = (x.p||[]).filter(Boolean).length;
     const did = [x.v ? "read the verse" : "", np ? np + (np === 1 ? " prayer" : " prayers") : ""].filter(Boolean).join(", ");
     return `<div class="entry"><div class="when">${DAYNAMES[(dt.getDay()+6)%7]} ${dd} ${MONTHS[mm-1].slice(0,3)}${did ? " · " + did : ""}</div>
@@ -1255,14 +1314,14 @@ const shiftMonth = k => { let { y, m } = gMonth; m += k; if(m < 0){ m = 11; y--;
 $("gPrev").addEventListener("click", () => shiftMonth(-1));
 $("gNext").addEventListener("click", () => shiftMonth(1));
 renderGarden();
-renderRemember(new Date(), VERSES[verseIndexOn(new Date())]);
+renderRemember(new Date(), VERSES[verseOn(new Date())]);
 
 // ---------- Monthly story (recap) ----------
 
 // Today's reflection card: show an earlier lesson from the last month that shares today's theme.
 function renderRemember(now, verse){
   const box = $("remember"); if(!box) return;
-  const theme = VERSE_THEME[verseIndexOn(now)], today = ymd(now);
+  const theme = VERSE_THEME[verseOn(now)], today = ymd(now);
   const since = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 31));
   const past = Object.keys(days).filter(k => k < today && k >= since && (days[k].r||"").trim() && VERSE_THEME[verseFor(k)] === theme).sort();
   if(!past.length){ box.hidden = true; return; }
@@ -1421,6 +1480,7 @@ initReminders();
 
 function renderSettings(){
   $("setTheme").value = settings.theme;
+  $("setSeason").value = LIFE_SEASONS[settings.season] ? settings.season : "growing";
   $("setVer").value = settings.ver; $("setYv").value = settings.yv;
   $("setSound").textContent = settings.sound ? "On" : "Off";
   $("setSound").classList.toggle("on", settings.sound); $("setSound").setAttribute("aria-pressed", settings.sound);
@@ -1428,6 +1488,17 @@ function renderSettings(){
   $("setBirds").classList.toggle("on", settings.birds); $("setBirds").setAttribute("aria-pressed", settings.birds);
   $("setBirds").disabled = !settings.sound;
 }
+function seasonOptions(){ return Object.entries(LIFE_SEASONS).map(([k,s]) => `<option value="${k}">${esc(s.name)}</option>`).join(""); }
+$("setSeason").innerHTML = seasonOptions();
+function setSeason(k){ settings.season = k; saveSettings(); render(); renderStory(); renderSettings(); }
+$("setSeason").addEventListener("change", e => { setSeason(e.target.value); toast("Season updated. Today's verse and prayers lean toward it."); });
+function openSeasonSheet(){
+  $("seasonList").innerHTML = Object.entries(LIFE_SEASONS).filter(([k]) => k !== "growing").concat([["growing", LIFE_SEASONS.growing]])
+    .map(([k,s]) => `<button class="season ${settings.season === k ? "on" : ""}" data-k="${k}"><b>${esc(s.name)}</b><span>${esc(s.blurb)}</span></button>`).join("");
+  $("seasonSheet").hidden = false;
+}
+$("seasonList").addEventListener("click", e => { const b = e.target.closest(".season"); if(!b) return; $("seasonSheet").hidden = true; setSeason(b.dataset.k); });
+if(!settings.season) openSeasonSheet();
 $("setTheme").addEventListener("change", e => { settings.theme = e.target.value; saveSettings(); applyTheme(); });
 $("setVer").addEventListener("change", e => { settings.ver = e.target.value; saveSettings(); render(); renderStory(); renderFavs(); });
 $("setYv").addEventListener("change", e => { settings.yv = e.target.value; saveSettings(); render(); renderStory(); renderFavs(); });
@@ -1595,7 +1666,7 @@ function renderFavs(){
     }).join("");
 }
 $("favBtn").addEventListener("click", () => {
-  const i = verseIndexOn(new Date());
+  const i = verseOn(new Date());
   if(favs.items[i]) delete favs.items[i];
   else { favs.items[i] = { i, at: Date.now(), themes: [] }; favEdit = i; toast("Saved to your favourites"); playTick(); }
   saveFavs(); render(); renderFavs();
