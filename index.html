@@ -1490,8 +1490,8 @@ if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch
 // The app can only add to the list; only the reminder sender can read it.
 const PUSH = {
   publicKey: "BBGlKG612yNcmkLkqhNjClCfUWSQ0ucRrJJmR-_n21wm_uCvgr8kYN7zfHVvO08g0n_Mnpmj6qjrfJuvQcm_xFs",
-  supabaseUrl: "",      // filled in once the sign-up list exists
-  supabaseAnonKey: ""   // public "anon" key: it can only add a phone to the list
+  supabaseUrl: "https://svdcewejqajwpbaqumtq.supabase.co",
+  supabaseAnonKey: "sb_publishable_RtYR4Hxwnn8VWGs4IkHviw_7hsME6Tg"   // public key: it can only add a phone to the list
 };
 const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const unb64u = s => Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/") + "===".slice((s.length+3)%4)), c => c.charCodeAt(0));

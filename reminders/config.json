@@ -1,5 +1,5 @@
 {
-  "supabaseUrl": "",
-  "supabaseAnonKey": "",
+  "supabaseUrl": "https://svdcewejqajwpbaqumtq.supabase.co",
+  "supabaseAnonKey": "sb_publishable_RtYR4Hxwnn8VWGs4IkHviw_7hsME6Tg",
   "vapidPublicKey": "BBGlKG612yNcmkLkqhNjClCfUWSQ0ucRrJJmR-_n21wm_uCvgr8kYN7zfHVvO08g0n_Mnpmj6qjrfJuvQcm_xFs"
 }
