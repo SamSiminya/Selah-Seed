@@ -1,0 +1,33 @@
+name: Keep reminders running
+
+# GitHub pauses scheduled workflows in public repositories after 60 days with no
+# activity. Once a month this records a tiny change and makes sure the reminder
+# workflow (and this one) stay switched on.
+on:
+  schedule:
+    - cron: "0 7 1 * *"   # 1st of each month, 9 AM in South Africa
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record a monthly check-in
+        run: |
+          date -u +"%Y-%m-%dT%H:%M:%SZ" > .github/last-keepalive.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/last-keepalive.txt
+          git commit -m "Monthly keep-alive for scheduled reminders"
+          git push
+      - name: Make sure the workflows are switched on
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X PUT "repos/${{ github.repository }}/actions/workflows/reminders.yml/enable"
+          gh api -X PUT "repos/${{ github.repository }}/actions/workflows/keepalive.yml/enable"
