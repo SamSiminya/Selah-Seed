@@ -104,8 +104,9 @@ textarea{width:100%;min-height:130px;font:16px/1.5 inherit;font-family:inherit;p
 select{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);max-width:100%}
 .brand{display:flex;align-items:center;gap:12px}
 .logo{width:56px;height:56px;flex:none}
-.brand h1{font-family:"Nunito Sans",system-ui,sans-serif;font-weight:800;text-transform:uppercase;letter-spacing:.04em;font-size:clamp(26px,5vw,38px);color:light-dark(#294B38,#e3eedc)}
-.tagline{margin:2px 0 0;font-style:italic;color:var(--soft)}
+/* Approved brand (brand/BRAND-GUIDE.md): Lora Regular, title case, three-leaf sprout. */
+.brand h1{font-family:"Selah Lora",Georgia,serif;font-weight:400;text-transform:none;letter-spacing:-.034em;line-height:1.12;font-size:clamp(28px,6vw,36px);color:light-dark(#345640,#e3eedc)}
+.tagline{margin:2px 0 0;font-family:"Selah Lora",Georgia,serif;font-weight:400;font-style:normal;letter-spacing:.01em;font-size:14px;color:light-dark(#5d725c,#b9c8b0)}
 .hero.slim{padding-bottom:16px}
 body{padding-bottom:84px}
 .tabs{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:8px;padding:8px 16px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);z-index:4}
@@ -283,8 +284,12 @@ body:not([data-view=home]) .status-box .gentle{display:none}
 @keyframes fly{0%,100%{transform:translate(254px,160px)}50%{transform:translate(236px,130px) scale(.9,1)}}
 @media(prefers-reduced-motion:reduce){.flutter,.perch{animation:none}.sunning #rays line,.sunning #beam,.sunning #sun,.blooming .spark,.blooming .bonusG>:last-child{animation:none}#plant .pb,#plant .drift,#plant .fly{animation:none}.watering #cloud,.watering .drop,.grow{animation:none}#toast{transition:none}}
 </style>
+<link rel="preload" href="brand/fonts/Lora_400Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="brand/splash.css">
 </head>
 <body>
+<script src="brand/splash.js"></script>
+<script>/* Seed-to-sprout launch animation: once per cold launch, over the app as it loads. */ try { window.SelahSeedSplash && SelahSeedSplash.launch(); } catch(e) {}</script>
 <svg id="artDefs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <linearGradient id="gLeaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7cc785"/><stop offset="1" stop-color="#3d8b4f"/></linearGradient>
   <linearGradient id="gStem" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#2f6e3d"/><stop offset="1" stop-color="#5fb06c"/></linearGradient>
@@ -297,7 +302,7 @@ body:not([data-view=home]) .status-box .gentle{display:none}
 </defs></svg>
 <header class="topbar">
   <div class="wrap top">
-    <a class="brand" href="#home" aria-label="Selah Seed home"><svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="44" r="33" fill="#d9e5c8"/><path d="M51 90 C49 70 52 50 48 22" fill="none" stroke="#3f6b45" stroke-width="3.2" stroke-linecap="round"/><path d="M48 40 C40 26 26 22 14 26 C20 40 36 44 48 40Z" fill="#7a9e63"/><path d="M49 28 C58 14 74 10 86 14 C80 30 62 34 49 28Z" fill="#4f7a4f"/><path d="M51 62 C60 52 74 50 84 54 C76 66 62 68 51 62Z" fill="#9bb980"/><path d="M22 91 Q50 84 78 91" fill="none" stroke="#a0855b" stroke-width="2.4" stroke-linecap="round"/></svg><div><h1>Selah Seed</h1><p class="tagline">Pause. Reflect. Grow.</p></div></a>
+    <a class="brand" href="#home" aria-label="Selah Seed home"><svg class="logo" viewBox="0 0 172 178" aria-hidden="true"><ellipse cx="86" cy="86" rx="77" ry="77" fill="#dce5cf"/><path d="M88 160 Q78 137 81 111 Q84 76 99 49" fill="none" stroke="#496d4a" stroke-width="5" stroke-linecap="round"/><path d="M84 65 C84 36 115 20 158 20 C159 43 127 65 84 65 Z" fill="#4a7751" transform="rotate(-10 84 65)"/><path d="M80 101 C35 101 8 83 8 57 C52 57 80 74 80 101 Z" fill="#7f9d68" transform="rotate(6 80 101)"/><path d="M82 140 C91 118 117 107 150 107 C150 127 121 140 82 140 Z" fill="#a0b77f" transform="rotate(2 82 140)"/><path d="M22 170 Q86 156 150 170" fill="none" stroke="#ae9373" stroke-width="2.4" stroke-linecap="round"/></svg><div><h1>Selah Seed</h1><p class="tagline">Pause. Reflect. Grow.</p></div></a>
     <a class="gear" href="#settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.72 9.22 L22.37 9.82 L22.37 14.18 L19.72 14.78 L19.42 15.49 L20.88 17.79 L17.79 20.88 L15.49 19.42 L14.78 19.72 L14.18 22.37 L9.82 22.37 L9.22 19.72 L8.51 19.42 L6.21 20.88 L3.12 17.79 L4.58 15.49 L4.28 14.78 L1.63 14.18 L1.63 9.82 L4.28 9.22 L4.58 8.51 L3.12 6.21 L6.21 3.12 L8.51 4.58 L9.22 4.28 L9.82 1.63 L14.18 1.63 L14.78 4.28 L15.49 4.58 L17.79 3.12 L20.88 6.21 L19.42 8.51Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></a>
   </div>
 </header>
