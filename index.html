@@ -164,6 +164,33 @@ body[data-view=garden] .scene,body[data-view=settings] .scene{display:none}
 .jmonth summary::after{content:"›";color:var(--soft);font-size:22px;transition:transform .2s}
 .jmonth[open] summary::after{transform:rotate(90deg)}
 .jentry mark{background:rgba(230,199,125,.45);color:inherit;border-radius:3px}
+.jcal{background:light-dark(#EEF1E4,#13233a);border:1px solid var(--line);border-radius:18px;padding:14px 12px 12px;margin:6px 0 12px}
+.jcalhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.jcalhead h3{font-family:Fraunces,Georgia,serif;font-size:20px;margin:0}
+.jcalnav{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:22px;line-height:1;display:grid;place-items:center;padding:0}
+.jcalnav:disabled{opacity:.35;cursor:default}
+.jdow,.jgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.jdow span{font-size:13px;font-weight:700;color:var(--soft);padding-bottom:4px}
+.jd{aspect-ratio:1;max-height:60px;border:0;border-radius:12px;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:var(--soft);position:relative;padding:0}
+.jd.has{background:var(--card);color:var(--ink)}
+@media(hover:hover){.jd.has:hover{background:color-mix(in srgb,var(--sage) 25%,var(--card))}}
+.jd svg{width:22px;height:22px;margin-top:-2px}
+.jd.today{box-shadow:inset 0 0 0 2px var(--sage)}
+.jd.sel,.jd.sel:hover{background:var(--leaf);color:var(--bg)}
+.jd.sel svg path:first-child{fill:light-dark(#cfe0c0,#a9d79a)}
+.jd .st{position:absolute;top:3px;right:6px;width:7px;height:7px;border-radius:50%;background:#E6C77D}
+.jd.future{opacity:.4}
+.jd:disabled{cursor:default}
+.jcalfoot{font-size:14px;color:var(--soft);margin:10px 4px 0;text-align:center;font-style:italic}
+.jopen{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px;animation:jrise .25s ease}
+@keyframes jrise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.jopen .when{font-weight:700;font-size:14px;color:var(--leaf);padding-right:44px}
+.jopen .vref{color:var(--soft);font-size:14px}
+.jopen p{margin:6px 0 0;white-space:pre-wrap}
+.jopen .x{float:right;width:44px;height:44px;margin:-10px -10px 0 0;border:0;background:none;color:var(--soft);font-size:22px;border-radius:50%}
+.jentry.flash{animation:jflash 1.4s ease}
+@keyframes jflash{0%,40%{background:rgba(230,199,125,.35)}100%{background:transparent}}
+@media(prefers-reduced-motion:reduce){.jopen,.jentry.flash{animation:none}}
 .otd{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:8px 0 4px}
 .otd .tag{margin-bottom:4px}
 .otd p{margin:4px 0 0;font-style:italic;white-space:pre-wrap}
@@ -345,6 +372,17 @@ body:not([data-view=home]) .status-box .gentle{display:none}
           <button role="tab" data-t="all" class="on" aria-selected="true">All</button><button role="tab" data-t="starred" aria-selected="false">★ Starred</button>
         </div>
       </div>
+      <div class="jcal" aria-label="Journal calendar">
+        <div class="jcalhead">
+          <button class="jcalnav" id="jPrev" aria-label="Previous month">‹</button>
+          <h3 id="jCalTitle"></h3>
+          <button class="jcalnav" id="jNext" aria-label="Next month">›</button>
+        </div>
+        <div class="jdow" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+        <div class="jgrid" id="jGrid"></div>
+        <p class="jcalfoot" id="jCalFoot"></p>
+      </div>
+      <div id="jOpened"></div>
       <div id="journal"></div>
     </section>
   </section>
@@ -1677,7 +1715,36 @@ addEventListener("hashchange", route);
 route();
 
 // ---------- Journal ----------
-let jView = "all", jQuery = "", jOpen = null, jDel = null;
+let jView = "all", jQuery = "", jOpen = null, jDel = null, jSel = null, jCal = null;
+const JLEAF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z" fill="#7a9e63"/><path d="M5 19l8-8" stroke="#3f6b45" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>';
+const jFullDate = k => longDate(k) + " " + parseKey(k).getFullYear();
+// Month calendar above the journal: a leaf on each day with an entry (following search and All/Starred); tap to open it.
+function renderJCal(all, shownKs){
+  const now = new Date(); now.setHours(0,0,0,0);
+  const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  if(!jCal) jCal = thisMonth;
+  const first = all.length ? parseKey(all[all.length-1]) : now, firstMonth = new Date(first.getFullYear(), first.getMonth(), 1);
+  if(jCal < firstMonth) jCal = firstMonth; if(jCal > thisMonth) jCal = thisMonth;
+  const y = jCal.getFullYear(), m = jCal.getMonth(), show = new Set(shownKs);
+  if(jSel && !show.has(jSel)) jSel = null;
+  $("jCalTitle").textContent = MONTHS[m] + " " + y;
+  $("jPrev").disabled = jCal <= firstMonth; $("jNext").disabled = jCal >= thisMonth;
+  const lead = (new Date(y, m, 1).getDay() + 6) % 7, n = new Date(y, m+1, 0).getDate(), today = ymd(now);
+  let html = "<span></span>".repeat(lead), count = 0;
+  for(let i = 1; i <= n; i++){
+    const d = new Date(y, m, i), k = ymd(d), has = show.has(k), st = has && !!days[k].s;
+    if(has) count++;
+    const cls = ["jd", has && "has", k === today && "today", k === jSel && "sel", d > now && "future"].filter(Boolean).join(" ");
+    const label = jFullDate(k) + (has ? ", has an entry" : "") + (st ? ", starred" : "");
+    html += `<button class="${cls}" data-k="${k}" aria-label="${esc(label)}"${has ? "" : " disabled"}${has ? ` aria-pressed="${k === jSel}"` : ""}>${has ? JLEAF : ""}<span>${i}</span>${st ? '<i class="st"></i>' : ""}</button>`;
+  }
+  $("jGrid").innerHTML = html;
+  $("jCalFoot").textContent = count ? (count === 1 ? "One leaf" : count + " leaves") + " in " + MONTHS[m] + ". Tap one to read that day."
+    : !all.length ? "Each reflection you save adds a leaf here." : jQuery.trim() || jView === "starred" ? "Nothing here matches. Try another month." : "No reflections this month yet.";
+  if(jSel){ const x = days[jSel], v = VERSES[verseFor(jSel)];
+    $("jOpened").innerHTML = `<article class="jopen" aria-live="polite"><button class="x" id="jClose" aria-label="Close entry">×</button><div class="when">${esc(jFullDate(jSel))}${x.s ? " · ★" : ""}</div><div class="vref">${esc(v[0])}: ${esc(v[3])}</div><p>${esc(x.r)}</p><button class="jdelBtn" data-go="${jSel}">Show in list</button></article>`;
+  } else $("jOpened").innerHTML = "";
+}
 function renderJournal(){
   const all = Object.keys(days).filter(k => hasEntry(days[k])).sort().reverse();
   const q = jQuery.trim().toLowerCase();
@@ -1685,7 +1752,7 @@ function renderJournal(){
   if(q) ks = ks.filter(k => { const v = VERSES[verseFor(k)]; return (days[k].r + " " + v[0] + " " + v[3] + " " + VERSE_THEME[verseFor(k)] + " " + longDate(k) + " " + MONTHS[parseKey(k).getMonth()]).toLowerCase().includes(q); });
   const hl = t => { const e = esc(t); if(!q) return e; const qe = esc(q).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); return e.replace(new RegExp(qe, "gi"), m => `<mark>${m}</mark>`); };
   const entry = k => { const v = VERSES[verseFor(k)], st = !!days[k].s;
-    return `<div class="jentry" data-k="${k}"><div class="when">${esc(longDate(k))} ${parseKey(k).getFullYear()}</div><button class="jstar" data-k="${k}" aria-pressed="${st}" aria-label="${st ? "Unstar this entry" : "Star this entry"}">${st ? "★" : "☆"}</button><div class="vref">${esc(v[0])}: ${esc(v[3])}</div><p>${hl(days[k].r)}</p>${jDel === k
+    return `<div class="jentry" id="je-${k}" data-k="${k}"><div class="when">${esc(longDate(k))} ${parseKey(k).getFullYear()}</div><button class="jstar" data-k="${k}" aria-pressed="${st}" aria-label="${st ? "Unstar this entry" : "Star this entry"}">${st ? "★" : "☆"}</button><div class="vref">${esc(v[0])}: ${esc(v[3])}</div><p>${hl(days[k].r)}</p>${jDel === k
       ? `<div class="jdel"><span>Delete this entry? This can't be undone.</span><button class="btn" data-del="no">Keep it</button><button class="btn danger" data-del="yes" data-k="${k}">Delete</button></div>`
       : `<button class="jdelBtn" data-k="${k}">Delete</button>`}</div>`; };
   const groups = [];
@@ -1694,6 +1761,7 @@ function renderJournal(){
   const empty = !all.length ? "Your saved reflections will gather here."
     : jView === "starred" && !q ? "Tap the star on an entry to keep it here."
     : q ? "Nothing matches that yet." : "";
+  renderJCal(all, ks);
   $("journal").innerHTML = groups.length ? groups.map(([m, list]) => { const [y, mo] = m.split("-").map(Number);
       return `<details class="jmonth" data-m="${m}" ${q || jView === "starred" || jOpen.has(m) ? "open" : ""}><summary>${MONTHS[mo-1]} ${y}</summary>${list.map(entry).join("")}</details>`; }).join("")
     : `<p class="sub">${empty}</p>`;
@@ -1725,6 +1793,17 @@ $("journal").addEventListener("click", e => {
   }
   const b = e.target.closest(".jstar"); if(!b) return; const x = days[b.dataset.k]; if(!x) return;
   x.s = !x.s; saveLocal(); if(x.s){ toast("Starred"); if(typeof playTick === "function") playTick(); } renderJournal(); });
+$("jGrid").addEventListener("click", e => { const b = e.target.closest(".jd.has"); if(!b) return; jSel = jSel === b.dataset.k ? null : b.dataset.k; renderJournal(); });
+$("jPrev").addEventListener("click", () => { jCal = new Date(jCal.getFullYear(), jCal.getMonth()-1, 1); renderJournal(); });
+$("jNext").addEventListener("click", () => { jCal = new Date(jCal.getFullYear(), jCal.getMonth()+1, 1); renderJournal(); });
+$("jOpened").addEventListener("click", e => {
+  if(e.target.closest("#jClose")){ jSel = null; renderJournal(); return; }
+  const g = e.target.closest("[data-go]"); if(!g) return;
+  const el = document.getElementById("je-" + g.dataset.go); if(!el) return;
+  const det = el.closest("details"); if(det) det.open = true;
+  el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+  el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
+});
 renderJournal();
 let keepsSeen = Object.keys(renderExtras());
 
