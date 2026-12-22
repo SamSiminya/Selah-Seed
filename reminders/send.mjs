@@ -74,7 +74,7 @@ for (const row of subs) {
   let gone = false;
   for (const job of jobs.slice(-1)) { // if several are due at once, send just the latest
     try {
-      await webpush.sendNotification(row.sub, payloadFor(job.slot), { TTL: 3 * 3600 });
+      await webpush.sendNotification(row.sub, payloadFor(job.slot), { TTL: 3 * 3600, urgency: "high" });
       sent++;
     } catch (err) {
       if (err.statusCode === 404 || err.statusCode === 410) { await rpc("selah_remove_sub", { token: priv, ep: row.endpoint }); removed++; gone = true; }

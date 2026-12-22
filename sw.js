@@ -1,7 +1,7 @@
 // Selah Seed service worker: keeps the app working offline.
 // Bump VERSION whenever app files change so phones pick up the new version.
-const VERSION = "selah-seed-v31";
-const FILES = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "brand/splash.css", "brand/splash.js", "brand/fonts/Lora_400Regular.ttf", "brand/fonts/Lora_700Bold.woff2"];
+const VERSION = "selah-seed-v33";
+const FILES = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/badge-96.png", "brand/splash.css", "brand/splash.js", "brand/fonts/Lora_400Regular.ttf", "brand/fonts/Lora_700Bold.woff2"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -30,7 +30,7 @@ self.addEventListener("push", e => {
   e.waitUntil(self.registration.showNotification(d.title || "Selah Seed", {
     body: d.body || "Take a moment to pray.",
     icon: "icons/icon-192.png",
-    badge: "icons/icon-192.png",
+    badge: "icons/badge-96.png",
     tag: d.tag || "selah-reminder",
     data: { url: (d.tag || "").includes("evening") ? "./#reflection" : "./#prayer" }
   }));
