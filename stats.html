@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Selah Seed · Dashboard</title>
+<link rel="icon" href="icons/icon-192.png">
+<style>
+@font-face{font-family:"Lora";src:url(brand/fonts/Lora_700Bold.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{color-scheme:light dark;
+  --bg:#EDF0E3;--card:#fbfaf4;--ink:#294B38;--soft:#6E6248;--line:#d9dccd;--grid:#e3e5d8;--bar:#496D4A;--barhi:#2f4f33;--bad:#b4533c}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1411;--card:#16201b;--ink:#eef3ee;--soft:#a9b8ad;--line:#2a3730;--grid:#223029;--bar:#7F9D68;--barhi:#a0b77f;--bad:#e08a72}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:880px;margin:0 auto;padding:24px 16px 48px}
+h1{font:700 28px/1.2 Lora,Georgia,serif;margin:0}
+.sub{color:var(--soft);margin:4px 0 0}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:16px}
+.tile .v{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.tile .k{font-weight:600}
+.tile .h{color:var(--soft);font-size:13px}
+h2{font-size:17px;margin:0 0 2px}
+.chart{position:relative;margin-top:12px}
+svg{display:block;width:100%;height:auto;overflow:visible}
+.ax{fill:var(--soft);font-size:11px}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 10px;border-radius:8px;font-size:13px;white-space:nowrap;transform:translate(-50%,-100%);display:none}
+details{margin-top:12px}summary{cursor:pointer;color:var(--soft)}
+table{border-collapse:collapse;width:100%;margin-top:8px;font-size:14px;font-variant-numeric:tabular-nums}
+td,th{padding:4px 8px;border-bottom:1px solid var(--grid);text-align:right}th:first-child,td:first-child{text-align:left}
+form{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+input{flex:1;min-width:200px;min-height:44px;padding:8px 14px;border-radius:999px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+button,.link{min-height:44px;padding:8px 18px;border-radius:999px;border:2px solid var(--bar);background:var(--bar);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.link{background:transparent;color:var(--soft);border-color:transparent;font-weight:400;text-decoration:underline;padding:8px}
+.err{color:var(--bad)}
+.notes{color:var(--soft);font-size:14px;margin-top:16px}
+.notes li{margin:4px 0}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div><h1>Selah Seed dashboard</h1><p class="sub" id="asOf">How many people are growing a garden</p></div>
+    <div><button class="link" id="refresh" hidden>Refresh</button><button class="link" id="forget" hidden>Lock</button></div>
+  </div>
+
+  <section class="card" id="login" hidden>
+    <h2>Enter your dashboard passcode</h2>
+    <p class="sub">This page is private. The passcode is saved on this device after the first time.</p>
+    <form id="loginForm"><input id="pass" type="password" autocomplete="current-password" aria-label="Passcode" placeholder="Passcode"><button>Open</button></form>
+    <p class="err" id="loginErr" role="alert"></p>
+  </section>
+
+  <div id="dash" hidden>
+    <div class="tiles" id="tiles"></div>
+    <section class="card">
+      <h2>People who opened the app each day</h2>
+      <p class="sub">Last 30 days. Each phone counts once a day.</p>
+      <div class="chart" id="chart"><div class="tip" id="tip"></div></div>
+      <details><summary>Show as a table</summary><table id="tbl"></table></details>
+    </section>
+    <ul class="notes">
+      <li>Counting started on the day this dashboard went live, so earlier use isn't included.</li>
+      <li>Each phone or browser has a random id: no names, journal text or locations are collected. Someone who uses two browsers counts as two people.</li>
+      <li>"Shares" counts taps on Share Selah Seed in the app's Settings. "Came from a shared link" counts new people who opened a link shared from the app (or any link ending in ?s=1).</li>
+      <li>"Installed" counts phones that opened Selah Seed from the home screen at least once.</li>
+    </ul>
+  </div>
+</main>
+<script>
+const API = { url:"https://svdcewejqajwpbaqumtq.supabase.co", key:"sb_publishable_RtYR4Hxwnn8VWGs4IkHviw_7hsME6Tg" };
+const PKEY = "selahseed.dashpass.v1";
+const $ = id => document.getElementById(id);
+const fmt = n => Number(n || 0).toLocaleString();
+const dayLabel = (d, opts) => new Date(d + "T12:00:00").toLocaleDateString(undefined, opts || { day:"numeric", month:"short" });
+
+async function load(pass){
+  const res = await fetch(API.url + "/rest/v1/rpc/selah_stats", {
+    method:"POST", headers:{ apikey:API.key, "Content-Type":"application/json" }, body:JSON.stringify({ token:pass })
+  });
+  if(!res.ok) throw new Error(res.status === 404 ? "The dashboard isn't set up in Supabase yet (run supabase-usage.sql)." : "Couldn't reach the server (" + res.status + ").");
+  return res.json();
+}
+
+function render(s){
+  $("asOf").textContent = "Updated " + new Date().toLocaleTimeString(undefined, { hour:"numeric", minute:"2-digit" }) + " · days follow South African time";
+  const p = s.platforms || {};
+  const plat = [["android","Android"],["ios","iPhone"],["desktop","computer"],["other","other"]].filter(([k]) => p[k]).map(([k,n]) => fmt(p[k]) + " " + n).join(", ");
+  const tiles = [
+    ["People", s.users, plat || "Phones and browsers that opened the app"],
+    ["Active today", s.active_today, fmt(s.new_today) + " new today"],
+    ["Active this week", s.active_7, "Last 7 days"],
+    ["Active this month", s.active_30, "Last 30 days"],
+    ["Installed", s.installs, "Added to the home screen"],
+    ["Reminders on", s.reminders, "Phones getting prayer reminders"],
+    ["Shares", s.shares, "By " + fmt(s.sharers) + (s.sharers == 1 ? " person" : " people")],
+    ["Came from a shared link", s.arrivals, "New people from a share"]
+  ];
+  $("tiles").innerHTML = tiles.map(([k,v,h]) => `<div class="card tile"><div class="k">${k}</div><div class="v">${fmt(v)}</div><div class="h">${h}</div></div>`).join("");
+  drawChart(s.daily || []);
+  $("tbl").innerHTML = "<tr><th>Day</th><th>People</th><th>New</th></tr>" + (s.daily || []).slice().reverse().map(d => `<tr><td>${dayLabel(d.day, { weekday:"short", day:"numeric", month:"short" })}</td><td>${fmt(d.active)}</td><td>${fmt(d.new)}</td></tr>`).join("");
+}
+
+function niceMax(m){ let step = 1; const raw = Math.max(1, m) / 4, mag = Math.pow(10, Math.floor(Math.log10(raw))); for(const k of [1,2,5,10]) if(k*mag >= raw){ step = Math.max(1, k*mag); break; } return step * 4; }
+function drawChart(days){
+  const W = 820, H = 240, L = 34, R = 8, T = 10, B = 26, n = days.length || 1;
+  const max = niceMax(Math.max(0, ...days.map(d => d.active)));
+  const cw = (W - L - R) / n, bw = Math.max(4, cw - 4), y = v => T + (H - T - B) * (1 - v / max);
+  let g = "";
+  for(let i = 0; i <= 4; i++){ const v = max * i / 4, yy = y(v);
+    g += `<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="var(--grid)" stroke-width="1"/><text class="ax" x="${L-6}" y="${yy+4}" text-anchor="end">${Number.isInteger(v) ? v : v.toFixed(1)}</text>`; }
+  let bars = "", hits = "", labels = "";
+  days.forEach((d, i) => {
+    const x = L + i * cw + (cw - bw) / 2, h = (H - T - B) - (y(d.active) - T);
+    if(d.active > 0){ const r = Math.min(4, bw/2, h); const yt = y(d.active), yb = H - B;
+      bars += `<path data-i="${i}" fill="var(--bar)" d="M${x},${yb} V${yt+r} Q${x},${yt} ${x+r},${yt} H${x+bw-r} Q${x+bw},${yt} ${x+bw},${yt+r} V${yb} Z"/>`; }
+    hits += `<rect data-i="${i}" x="${L + i*cw}" y="${T}" width="${cw}" height="${H-T-B}" fill="transparent"/>`;
+    if(i % 7 === (n - 1) % 7) labels += `<text class="ax" x="${x + bw/2}" y="${H-8}" text-anchor="middle">${dayLabel(d.day)}</text>`;
+  });
+  const chart = $("chart");
+  chart.querySelector("svg")?.remove();
+  chart.insertAdjacentHTML("afterbegin", `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Bar chart of people who opened the app each day for the last 30 days">${g}<line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="var(--soft)" stroke-width="1"/>${bars}${labels}${hits}</svg>`);
+  const svg = chart.querySelector("svg"), tip = $("tip");
+  const show = e => {
+    const i = e.target.dataset && e.target.dataset.i; if(i == null){ tip.style.display = "none"; return; }
+    const d = days[i], box = svg.getBoundingClientRect(), sx = box.width / W;
+    svg.querySelectorAll("path[data-i]").forEach(p => p.setAttribute("fill", p.dataset.i === i ? "var(--barhi)" : "var(--bar)"));
+    tip.innerHTML = `<b>${dayLabel(d.day, { weekday:"short", day:"numeric", month:"short" })}</b><br>${fmt(d.active)} ${d.active == 1 ? "person" : "people"} · ${fmt(d.new)} new`;
+    tip.style.left = ((L + (+i + .5) * cw) * sx) + "px"; tip.style.top = (y(d.active) * sx - 8) + "px"; tip.style.display = "block";
+  };
+  svg.addEventListener("pointermove", show); svg.addEventListener("pointerdown", show);
+  svg.addEventListener("pointerleave", () => { tip.style.display = "none"; svg.querySelectorAll("path[data-i]").forEach(p => p.setAttribute("fill", "var(--bar)")); });
+}
+
+async function openDash(pass, remember){
+  $("loginErr").textContent = "";
+  try {
+    const s = await load(pass);
+    if(!s){ $("loginErr").textContent = "That passcode isn't right."; showLogin(); return; }
+    if(remember) try { localStorage.setItem(PKEY, pass); } catch(e) {}
+    $("login").hidden = true; $("dash").hidden = false; $("forget").hidden = false; $("refresh").hidden = false;
+    render(s);
+  } catch(e) { $("loginErr").textContent = e.message; showLogin(); }
+}
+function showLogin(){ $("login").hidden = false; $("dash").hidden = true; $("forget").hidden = true; $("refresh").hidden = true; }
+$("loginForm").addEventListener("submit", e => { e.preventDefault(); const v = $("pass").value.trim(); if(v) openDash(v, true); });
+$("forget").addEventListener("click", () => { try { localStorage.removeItem(PKEY); } catch(e) {} $("pass").value = ""; showLogin(); });
+$("refresh").addEventListener("click", () => { const p = localStorage.getItem(PKEY); if(p) openDash(p, false); });
+const saved = (() => { try { return localStorage.getItem(PKEY); } catch(e) { return null; } })();
+saved ? openDash(saved, false) : showLogin();
+</script>
+</body>
+</html>
