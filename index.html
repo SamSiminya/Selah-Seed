@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Selah Seed">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito+Sans:ital,opsz,wght@0,6..12,400;0,6..12,700;0,6..12,800;1,6..12,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:ital,opsz,wght@0,6..12,400;0,6..12,700;0,6..12,800;1,6..12,400&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
 /* Light theme uses Sam's palette: Forest #294B38, Sage #91A989, Cream #F6F3E9, Earth #9B7955, Sunlight #E6C77D */
@@ -24,7 +24,7 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
-h1,h2{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.05;margin:0}
+h1,h2{font-family:"Selah Lora",Georgia,serif;font-weight:700;line-height:1.05;margin:0}
 h1{font-size:clamp(32px,6vw,48px)}
 h2{font-size:22px;margin-bottom:6px}
 button{font:inherit;cursor:pointer}
@@ -37,7 +37,7 @@ button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid va
 .stage{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center;margin-top:8px}
 @media(max-width:720px){.stage{grid-template-columns:minmax(0,1fr)}}
 #plant{width:100%;max-height:46vh;display:block}
-.status{font-family:Fraunces,Georgia,serif;font-size:28px;line-height:1.1}
+.status{font-family:"Selah Lora",Georgia,serif;font-weight:700;font-size:28px;line-height:1.1}
 .sub{color:var(--soft);margin:6px 0 16px}
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;max-width:420px}
 .day{text-align:center;font-size:13px;color:var(--soft)}
@@ -54,7 +54,7 @@ main{padding:24px 16px 48px}
 .card.done{border-color:var(--leaf)}
 .tag{font-size:14px;font-weight:700;color:var(--leaf)}
 .card.done .tag::after{content:" · done today"}
-blockquote{margin:0;font-family:Fraunces,Georgia,serif;font-size:20px;line-height:1.35}
+blockquote{margin:0;font-family:"Selah Lora",Georgia,serif;font-weight:700;font-size:20px;line-height:1.35}
 .ref{color:var(--soft);font-weight:700}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .btn{min-height:44px;padding:10px 18px;border-radius:999px;border:2px solid var(--leaf);background:transparent;color:var(--ink);font-weight:700}
@@ -79,7 +79,7 @@ textarea{width:100%;min-height:130px;font:16px/1.5 inherit;font-family:inherit;p
 .nav{width:44px;height:44px;border-radius:50%;border:2px solid var(--leaf);background:transparent;color:var(--ink);font-size:24px;line-height:1}
 .nav:disabled{opacity:.3;cursor:default}
 .gstats{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:10px 0 6px;color:var(--soft)}
-.gstats b{color:var(--ink);font-size:20px;font-family:Fraunces,Georgia,serif;margin-right:4px}
+.gstats b{color:var(--ink);font-size:20px;font-family:"Selah Lora",Georgia,serif;font-weight:700;margin-right:4px}
 .plots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,104px),1fr));gap:10px;margin-top:8px}
 .plot{border:0;background:transparent;color:var(--ink);padding:6px;border-radius:14px;text-align:center}
 .plot svg{width:100%;display:block}
@@ -93,7 +93,7 @@ textarea{width:100%;min-height:130px;font:16px/1.5 inherit;font-family:inherit;p
 .remember{background:var(--bg);border-left:4px solid var(--bloom);border-radius:10px;padding:10px 12px;font-size:15px}
 .remember b{color:var(--bloom)}
 .weekdetail{margin-top:14px;background:var(--bg);border-radius:16px;padding:16px;display:grid;gap:12px}
-.weekdetail h3{margin:0;font-family:Fraunces,Georgia,serif;font-size:20px}
+.weekdetail h3{margin:0;font-family:"Selah Lora",Georgia,serif;font-weight:700;font-size:20px}
 .entry{border-top:1px solid var(--line);padding-top:10px}
 .entry .when{font-weight:700;font-size:14px;color:var(--leaf)}
 .entry .vref{color:var(--soft);font-size:14px}
@@ -173,7 +173,7 @@ body[data-view=garden] .scene,body[data-view=settings] .scene{display:none}
 .jentry mark{background:rgba(230,199,125,.45);color:inherit;border-radius:3px}
 .jcal{background:light-dark(#EEF1E4,#13233a);border:1px solid var(--line);border-radius:18px;padding:14px 12px 12px;margin:6px 0 12px}
 .jcalhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
-.jcalhead h3{font-family:Fraunces,Georgia,serif;font-size:20px;margin:0}
+.jcalhead h3{font-family:"Selah Lora",Georgia,serif;font-weight:700;font-size:20px;margin:0}
 .jcalnav{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:22px;line-height:1;display:grid;place-items:center;padding:0}
 .jcalnav:disabled{opacity:.35;cursor:default}
 .jdow,.jgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
@@ -244,7 +244,7 @@ body:not([data-view=home]) .status-box .gentle{display:none}
 .keep{background:linear-gradient(180deg,var(--panel1),var(--sky2));border-radius:22px;padding:20px;margin-top:8px}
 .keep h2{margin:0 0 6px;text-align:center}
 .keeplist{margin-top:16px}.keeplist h2{text-align:left}
-.keep h3{font-family:Fraunces,Georgia,serif;font-size:20px;margin:14px 0 4px}
+.keep h3{font-family:"Selah Lora",Georgia,serif;font-weight:700;font-size:20px;margin:14px 0 4px}
 #keepArt{width:100%;display:block}
 .keep-item{border-top:1px solid var(--line);padding:10px 0}
 .keep-item b{display:block}
